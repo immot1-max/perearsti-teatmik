@@ -149,7 +149,17 @@
     "at-rad-valdkonnad": {"n": "Airtable (J. Juurmaa): Valdkonnad", "u": "https://airtable.com/appFEgmpScTyr2Rro/shr0sECkpZLEDxz8K"},
     "at-rad-piirkonnad": {"n": "Airtable (J. Juurmaa): Piirkonnad ja allpiirkonnad", "u": "https://airtable.com/appFEgmpScTyr2Rro/shrvfHCjZvzB48Wv4"},
     "at-rad-kehaosad": {"n": "Airtable (J. Juurmaa): Kehaosad", "u": "https://airtable.com/appFEgmpScTyr2Rro/shrLMW5o5U9fC81kR"},
-    "at-rad-kataloog": {"n": "Airtable (J. Juurmaa): Protseduuride kataloog", "u": "https://airtable.com/appFEgmpScTyr2Rro/shreSEmp5DSQCYluu"}
+    "at-rad-kataloog": {"n": "Airtable (J. Juurmaa): Protseduuride kataloog", "u": "https://airtable.com/appFEgmpScTyr2Rro/shreSEmp5DSQCYluu"},
+    "perh-perearst": {"n": "Regionaalhaigla: perearstile", "u": "https://www.regionaalhaigla.ee/partnerile/perearstile"},
+    "itk-perearst": {"n": "Ida-Tallinna Keskhaigla: perearstile", "u": "https://www.itk.ee/partnerile/perearstile"},
+    "ltkh-perearst": {"n": "Lääne-Tallinna Keskhaigla: eriarstide konsultatsioonid (perearstidele)", "u": "https://www.keskhaigla.ee/koostoopartnerile/perearstidele/eriarstide-konsultatsioonid"},
+    "kk-perearst": {"n": "TÜ Kliinikum: perearstile", "u": "https://www.kliinikum.ee/partnerile/perearstile/"},
+    "ph-perearst": {"n": "Pärnu Haigla: perearstile", "u": "https://www.ph.ee/et/partnerile/perearstile"},
+    "ph-ekons": {"n": "Pärnu Haigla: e-konsultatsioonid", "u": "https://www.ph.ee/et/partnerile/perearstile/e-konsultatsioonid"},
+    "vh-perearst": {"n": "Viljandi Haigla: perearstile", "u": "https://viljandihaigla.ee/perearstile/"},
+    "vh-ekons": {"n": "Viljandi Haigla: e-konsultatsioonid ja saatekirjad", "u": "https://viljandihaigla.ee/e-konsultatsioonid-ja-saatekirjad/"},
+    "narva-ekons": {"n": "Narva Haigla: e-konsultatsioon", "u": "https://narvahaigla.ee/et/e-konsultatsiooon-1"},
+    "hnrk-arstile": {"n": "HNRK: suunavale arstile", "u": "https://www.hnrk.ee/arstile/"}
   },
   "teemad": [
     {
@@ -617,7 +627,7 @@
       "sn": "E-konsultatsioon",
       "dyn": ["ekons"],
       "tabelid_lopus": true,
-      "seotud": ["patsiendihuvitised"],
+      "seotud": ["patsiendihuvitised", "haiglad"],
       "syn": ["e-konsultatsioon", "ekonsultatsioon", "e-konsult", "ekons", "konsultatsioon", "saatekiri", "e-saatekiri", "suunamine", "saatekirjata", "eriarst", "visiiditasu"],
       "read": [
         {"p": "Vastamise aeg", "s": "Konsulteeriv spetsialist vastab 4 tööpäeva jooksul (mõnel erialal kuni 15 tööpäeva); vajadusel kutsub ta patsiendi vastuvõtule, aeg määratakse kiireloomulisuse järgi. Vastus on nähtav ka terviseportaalis.",
@@ -824,6 +834,95 @@
          "allikas": ["ska-blanketid", "ska-puue-lihtne"]}
       ],
       "lingid": ["ska-puue", "ska-klienditeenindus", "ska-blanketid", "ska-vorm-laps", "ska-vorm-tooealine", "ska-vorm-tk-alusel", "ska-vorm-vanadus", "ska-puue-laps", "ska-puue-tooealine", "ska-puue-vanadus", "tk-toovoime", "ska-puue-toetused", "ska-menetlus", "ska-vaie", "ska-puue-lihtne", "ska-puue-juhend"]
+    },
+    {
+      "k": "haiglad",
+      "kontrollitud": "2026-11-26",
+      "grupp": "Haiglad",
+      "n": "Haiglad perearstile: kontaktid, e-konsultatsioon, saatekirjad ja uuringud",
+      "sn": "Haiglad perearstile",
+      "seotud": ["ekons", "radioloogia-tellimine", "kys-ath"],
+      "syn": ["haigla", "haiglad", "haigla kontakt", "haiglate kontaktid", "haigla perearstile", "perearstile", "kontaktisik", "kellele helistada", "haigla telefon", "infoliin", "PERH", "Regionaalhaigla", "Põhja-Eesti Regionaalhaigla", "ITK", "Ida-Tallinna Keskhaigla", "LTKH", "Lääne-Tallinna Keskhaigla", "Keskhaigla", "TÜK", "Kliinikum", "Tartu Ülikooli Kliinikum", "Pärnu Haigla", "Viljandi Haigla", "IVKH", "Ida-Viru Keskhaigla", "Narva Haigla", "Lastehaigla", "Tallinna Lastehaigla", "HNRK", "Haapsalu", "neurorehabilitatsioon", "taastusravile suunamine", "taastusravi saatekiri", "radioloogia infoliin", "piltdiagnostika", "laboriuuringute tellimine", "proovivõtu käsiraamat", "koduõenduse saatekiri", "õendusabi saatekiri", "iseseisev statsionaarne õendusabi", "P141", "Corrigo", "Medita", "Confido", "e-konsultatsiooni kontakt"],
+      "tabelid": [
+        {"n": "Haiglate lehed perearstile",
+         "pais": ["Leht", "Mis seal on"],
+         "read": [
+           [["PERH: perearstile", "https://www.regionaalhaigla.ee/partnerile/perearstile"], "E-konsultatsioon, erialade kontaktid perearstile, registratuurid, analüüside andmine, radioloogilised uuringud, haiglaravi, iseseisva statsionaarse õendusabi saatekirja vorm P141/3"],
+           [["ITK: perearstile", "https://www.itk.ee/partnerile/perearstile"], "Millal on vaja saatekirja, registreerimine, e-konsultatsiooni erialad, radioloogiliste uuringute infoliin ja piltdiagnostika numbrid üksuste kaupa"],
+           [["LTKH: eriarstide konsultatsioonid", "https://www.keskhaigla.ee/koostoopartnerile/perearstidele/eriarstide-konsultatsioonid"], "18 e-konsultatsiooni eriala, proktoloogia e-konsultatsiooni saatekirja sisu, füsioterapeut, sisehaiguste vastuvõtt ja päevaravi, röntgen ja ultraheli, soolevähi sõeluuring, nefroloogi kiire konsultatsioon, dietoloog, diabeediõde, diabeetiline jalg, koduõendus, krüoteraapia"],
+           [["Kliinikum: perearstile", "https://www.kliinikum.ee/partnerile/perearstile/"], "E-konsultatsioon, õe vastuvõtt, laboriuuringute tellimine, radioloogia, spordimeditsiin ja taastusravi, saatekirjad (koduõendus ja iseseisev statsionaarne õendusabi, patoanatoomiline lahang)"],
+           [["Pärnu Haigla: perearstile", "https://www.ph.ee/et/partnerile/perearstile"], "Laboris tehtavad uuringud, proovivõtu käsiraamat, proovivõtu tarvikute ja saatekirjade tellimine, transpordiringid perearstikeskustesse, saatekirjad, koduõendus, ESTER juhendid, õdede ja ämmaemandate iseseisev vastuvõtt, koostöödokument (22.11.2024)"],
+           [["Pärnu Haigla: e-konsultatsioonid", "https://www.ph.ee/et/partnerile/perearstile/e-konsultatsioonid"], "21 eriala, sh lastehaigused, psühhiaatria, hematoloogia ja valuravi"],
+           [["Viljandi Haigla: perearstile", "https://viljandihaigla.ee/perearstile/"], "Lisauuringute tellimine, juhendid ja teavikud, patoanatoomiliste lahangute tellimine, kuukokkuvõtted"],
+           [["Viljandi Haigla: e-konsultatsioonid ja saatekirjad", "https://viljandihaigla.ee/e-konsultatsioonid-ja-saatekirjad/"], "Erialad, sh laste- ja noorukite psühhiaatria, mäluhäired, geriaatria, töötervishoid, veresoontekirurgia ja laste oftalmoloogia; vastus 4 tööpäeva, lastepsühhiaatrias 15 tööpäeva jooksul"],
+           [["Narva Haigla: e-konsultatsioon", "https://narvahaigla.ee/et/e-konsultatsiooon-1"], "7 eriala koos konsulteeriva arsti nimega: pulmonoloogia, kardioloogia, endokrinoloogia, sisehaigused, günekoloogia, üldkirurgia, ortopeedia"],
+           [["HNRK: suunavale arstile", "https://www.hnrk.ee/arstile/"], "Digisaatekirja sisu, vastuvõtu tingimused ja saatekirja registreerimine"],
+           [["Tallinna Lastehaigla: Laste Vaimse Tervise Keskus", "https://www.lastehaigla.ee/kliinikud/laste-vaimse-tervise-keskus/meist"], "Pöördumine perearsti e-konsultatsiooniga; perearstile eraldi lehte haigla menüüs „Partnerile ja kolleegile“ ei ole"]
+         ],
+         "markus": "Narva Haigla menüüs on leht „Pereartidele“, kuid 26.11.2026 oli see ehitamisel ja sisuta. Ida-Viru Keskhaigla veebilehte ei õnnestunud 26.11.2026 avada; haigla e-konsultatsiooni kontakt on Tervisekassa tabelis. Hiiumaa, Jõgeva, Järvamaa, Kuressaare, Läänemaa, Lõuna-Eesti, Põlva, Rakvere, Raplamaa ja Valga haigla perearstilehti ei ole veel üle vaadatud."},
+        {"n": "E-konsultatsiooni kontaktisikud (Tervisekassa tabel)",
+         "pais": ["Asutus", "Kontaktisik, telefon ja e-post"],
+         "read": [
+           ["Põhja-Eesti Regionaalhaigla", "Annely Karjama, 617 1540, perearst@regionaalhaigla.ee"],
+           ["Tartu Ülikooli Kliinikum", "Merje Tikk, 731 9308, merje.tikk@kliinikum.ee"],
+           ["Tallinna Lastehaigla", "Merli Susi, 5884 9001, perearst@lastehaigla.ee"],
+           ["Ida-Tallinna Keskhaigla", "Lea Karik, 606 7887, perearst@itk.ee"],
+           ["Lääne-Tallinna Keskhaigla", "Anneli Vaalma, 650 7370, kvaliteet@keskhaigla.ee"],
+           ["Ida-Viru Keskhaigla", "Monyca Sepp, 331 1103, monyca.sepp@ivkh.ee"],
+           ["Pärnu Haigla", "Kaja Ressar, 447 3303, kaja.ressar@ph.ee"],
+           ["Viljandi Haigla", "Kadri Kõivumägi, 5770 4731, kadri.koivumagi@viljandihaigla.ee"],
+           ["Corrigo OÜ", "Merle Harjo, 552 6928, merle.harjo@corrigo.ee"],
+           ["AS Medita Baltics", "Egle Leinpuu, 501 8939, egle.leinpuu@medita.ee"],
+           ["AS Arstikeskus Confido", "Viire Reigo, 526 3834, viire.reigo@confido.ee"]
+         ],
+         "markus": "Tervisekassa lehe „Erialapõhised tingimused ja nõuded“ tabel „Haiglate kontaktid“ (leht uuendatud 06.04.2026). Pärnu ja Viljandi e-post on kaardil parandatud (vt ⚠).",
+         "allikas": ["tk-ekons-erialad"]},
+        {"n": "Muud kontaktid haiglate lehtedel",
+         "pais": ["Haigla ja mis asjus", "Kontakt"],
+         "read": [
+           ["PERH: infotelefon; registratuur", "617 1300; 617 1049"],
+           ["ITK: radioloogiliste uuringute infoliin (E–R 8–16)", "666 5166, radioloogiainfo@itk.ee"],
+           ["ITK: piltdiagnostika: Magdaleena röntgen, ultraheli ja mammograafia; Magdaleena MRT ja KT; Ravi 18 kogu radioloogia", "606 7684; 666 5130; 620 7200"],
+           ["ITK: registratuur (E–R 7.15–18.00)", "666 1900"],
+           ["LTKH: labori küsimused", "651 1411"],
+           ["LTKH: registratuur (E–R 7.30–18.00), ka taastusraviarsti saatekirja registreerimine", "626 1314"],
+           ["LTKH: soolevähi sõeluuringu registreerimine (E–R 9.00–13.00; öelda, et tegu on sõeluuringu patsiendiga)", "651 1471"],
+           ["LTKH: nefroloogi kiire konsultatsioon (E–R 8.00–9.00)", "651 1464"],
+           ["Kliinikum: teenused, e-konsultatsioon ja Digiloo andmed", "perearst@kliinikum.ee"],
+           ["Kliinikum: radioloogiakliiniku registratuur (tööpäeviti 8.00–17.00); mammograafia (8.00–16.00)", "731 8377; 731 9411"],
+           ["Kliinikum: koduõenduse saatekiri; iseseisva statsionaarse õendusabi saatekiri", "TAkoduoendus@kliinikum.ee; stats.oendus@kliinikum.ee"],
+           ["Pärnu Haigla: kõik perearsti küsimused (klienditeeninduse juht Marina Kaarna)", "447 3151, marina.kaarna@ph.ee"],
+           ["Pärnu Haigla: ligipääs perearstide koostöölehele (perearst ja pereõde)", "kristi.lillemets@ph.ee"],
+           ["Viljandi Haigla: perearsti kontakt (E–R 8–16)", "434 3001, viljandihaigla@viljandihaigla.ee"],
+           ["Viljandi Haigla: e-konsultatsiooni küsimused (kliiniku juht Kadri Kõivumägi)", "5770 4731, 435 2016"],
+           ["Narva Haigla: kantselei (E–R 8.00–16.30); registratuur (E–R 7.30–18.00)", "35 71 800, kantselei@narvahaigla.ee; 35 61 144"],
+           ["HNRK: statsionaarse taastusravi saatekirja registreerimine (vaja on patsiendi isikukoodi)", "4725 404, registratuur@hnrk.ee"],
+           ["HNRK: ambulatoorne registratuur; üldinfo", "4725 413, amb@hnrk.ee; 4725 400, info@hnrk.ee"],
+           ["Tallinna Lastehaigla: Laste Vaimse Tervise Keskuse registratuur", "678 7400"]
+         ],
+         "allikas": ["perh-perearst", "itk-perearst", "ltkh-perearst", "kk-perearst", "ph-perearst", "vh-perearst", "vh-ekons", "narva-ekons", "hnrk-arstile", "lh-lvtk"]}
+      ],
+      "read": [
+        {"p": "HNRK-sse suunamine", "s": "HNRK-sse suunab perearst, taastusraviarst, muu eriarst või eriõde digisaatekirjaga. Saatekiri tuleb registreerida statsionaarse ravi registratuuris telefoni või e-postiga (vaja on patsiendi isikukoodi); registreerimata saatekirjast HNRK ei tea. Kardioloogilist ega psühhiaatrilist taastusravi HNRK ei osuta. Saatekirjas palutakse kirjeldada haiguse algust, varasemat taastusravi, liikumist ja abivahendeid, neelamist ja dieeti, resistentse mikroobi tõttu isoleerimise vajadust, kõne- ja mõistmisraskust, dementsuse või agressiivsuse tõttu pideva järelevalve vajadust, lamatisi ja haavu, stoomi, eritingimusi vajavaid seadmeid ning seda, kas kaasuvad haigused on raviga kontrolli all; nende andmete puudumine ei ole keeldumise alus. Vastuvõtu tingimused (kokku lepitud taastusraviarstide erialaseltsiga): stabiilne vereringe, stabiilne (vajadusel toetatud) hingamine ja võime osaleda aktiivses tegevuses vähemalt 3 tundi päevas.",
+         "allikas": ["hnrk-arstile"]},
+        {"p": "Labor", "s": "Kliinikumi laboriuuringuid saab tellida elektrooniliselt Perearst2, Watsoni ja eHL-i kaudu. Pärnu Haigla perearstilehel on laboris tehtavate uuringute loetelu, proovivõtu käsiraamat, proovivõtu tarvikute ja saatekirjade tellimine ning haigla transpordiringid perearsti- ja tervisekeskustesse. Viljandi Haigla perearstilehel on lisauuringute tellimise leht.",
+         "allikas": ["kk-perearst", "ph-perearst", "vh-perearst"]},
+        {"p": "Radioloogia", "s": "LTKH lehe järgi ei saa ühe saatekirjaga enam tellida mitme kehapiirkonna uuringut: iga piirkond vajab eraldi saatekirja. ITK radioloogiliste uuringute infoliin on avatud tööpäeviti 8–16, Kliinikumi radioloogiakliiniku registratuur tööpäeviti 8–17 (numbrid tabelis).",
+         "allikas": ["ltkh-perearst", "itk-perearst", "kk-perearst"]},
+        {"p": "Õendusabi ja koduõendus", "s": "Kliinikumis on iseseisva statsionaarse õendusabi ja koduõenduse saatekirja jaoks üks vorm; koduõenduse saatekiri saadetakse aadressil TAkoduoendus@kliinikum.ee, statsionaarse õendusabi oma aadressil stats.oendus@kliinikum.ee. Regionaalhaigla perearstilehel on iseseisva statsionaarse õendusabi saatekirja vorm P141/3. LTKH koduõed teenindavad kogu Tallinna ja Tervisekassa kindlustatule on teenus tasuta.",
+         "allikas": ["kk-perearst", "perh-perearst", "ltkh-perearst"]},
+        {"p": "Pärnu koostööleht", "s": "Pärnu Haigla koostöökokkulepped ja ettekanded on perearstide koostöölehel, kuhu saavad ligipääsu taotleda perearst ja pereõde (e-post tabelis); sisenetakse haiglas registreeritud e-posti aadressiga.",
+         "allikas": ["ph-perearst"]},
+        {"p": "Lastepsühhiaatria", "s": "Tallinna Lastehaigla Laste Vaimse Tervise Keskusesse pöördutakse perearsti e-konsultatsiooniga; keskus otsustab pärast saatekirja läbivaatamist, kas laps kutsutakse vastuvõtule.",
+         "allikas": ["lh-lvtk"]}
+      ],
+      "erinevused": [
+        {"s": "Tervisekassa tabelis on Viljandi Haigla kontaktisiku e-post kadri.koivumagi@vmh.ee, haigla enda e-konsultatsiooni lehel kadri.koivumagi@viljandihaigla.ee (haigla üldaadress on samuti domeenis viljandihaigla.ee). Kaardil on haigla lehe aadress.",
+         "allikas": ["tk-ekons-erialad", "vh-ekons"]},
+        {"s": "Tervisekassa tabelis on Pärnu Haigla e-posti nähtav tekst „aja.ressar [at] ph.ee“, lingi aadress aga kaja.ressar@ph.ee; kaardil on lingi aadress. Pärnu Haigla enda perearstilehel on perearsti kontaktiks klienditeeninduse juht Marina Kaarna.",
+         "allikas": ["tk-ekons-erialad", "ph-perearst"]}
+      ],
+      "lingid": ["tk-ekons-erialad", "tk-ekons"]
     },
     {
       "k": "kys-meeleolu",
