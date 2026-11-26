@@ -48,9 +48,6 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: puude raskusastme tuvastamine (taotluse esitamine, korduvtaotlus, puudega isiku kaart) (uuendatud 2026-11-26); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-11-24); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-11-25); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
@@ -61,4 +58,4 @@
 - [raviarve_reeglid_20260904_kodulehele.xlsx](https://tervisekassa.ee/sites/default/files/raviarve_reeglid_20260904_kodulehele.xlsx): 461 reeglit, teatmikus 20 reeglit 51 koodi juures.
 
 
-Kokku: 2644 teenust, 64 meditsiiniseadmete rühma, 949 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 38 teemakaarti, 60 ravijuhendit, 54 linki.
+Kokku: 2644 teenust, 64 meditsiiniseadmete rühma, 949 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 39 teemakaarti, 60 ravijuhendit, 54 linki.
