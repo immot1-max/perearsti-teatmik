@@ -36,6 +36,7 @@
     'Tervisetõendid': 'tg-toend',
     'Nakkushaigused ja vaktsineerimine': 'tg-nakk',
     'Ravimid, suunamine ja hüvitised': 'tg-rav',
+    'Haiglad': 'tg-haigla',
     'Küsimustikud ja päevikud': 'tg-kys',
     'Infolehed patsiendile': 'tg-kys',
     'Töökorraldus ja nimistu': 'tg-tk',
@@ -1368,11 +1369,11 @@
       return;
     }
     if (tab === 'noud') {
-      el.results.innerHTML = tabHint('Töövõimetus, tervisetõendid, vaktsineerimine, retseptid, töökorraldus, abivahendid ja meditsiiniseadmed.')
+      el.results.innerHTML = tabHint('Töövõimetus, tervisetõendid, vaktsineerimine, retseptid, haiglate kontaktid, töökorraldus, abivahendid ja meditsiiniseadmed.')
         + sec('Igapäevatöö reeglid', tGroups(allGroups.filter((g) => !KYS_GROUPS.includes(g))))
         + sec('Abivahendid, meditsiiniseadmed ja juhi tõend', `<div class="quick">${QB_NOUD.map(qb).join('')}${msBtn}</div>`)
         + muutHtml((x) => !RAHASTUS_SRC.has(x.src), 'Mis muutus (seadused ja määrused)', 'Jälgitavate seaduste ja määruste viimase aasta jooksul jõustunud ning juba avaldatud tulevased muudatused (v.a tervishoiuteenuste loetelu ja metoodika).')
-        + examples(['haigusleht', 'P21', 'relvaluba', 'meremees', 'juhiload', 'nakkushaiguse teatis', 'õe retsept', 'e-konsultatsioon', 'radioloogia', 'puude taotlemine', 'ratastool', 'jalaortoos', 'abiarst', 'koolivaheaeg']);
+        + examples(['haigusleht', 'P21', 'relvaluba', 'meremees', 'juhiload', 'nakkushaiguse teatis', 'õe retsept', 'e-konsultatsioon', 'radioloogia', 'puude taotlemine', 'PERH', 'ratastool', 'jalaortoos', 'abiarst', 'koolivaheaeg']);
       return;
     }
     if (tab === 'kys') {
@@ -1402,7 +1403,7 @@
     }
 
     const quick = [...QB_RAHA, ...QB_NOUD].map(qb).join('');
-    const ex = ['holter', 'IGRA', 'HCV', 'jalaortoos', '7115', 'hüpertoonia', '1966', 'haigusleht', 'P21', 'relvaluba', 'meremees', 'nakkushaiguse teatis', 'õe retsept', 'hambaravihüvitis', 'e-konsultatsioon', 'ratastool', 'juhiload', 'residendi puhkus', 'abiarst', 'EEK-2', 'unepäevik', 'koolivaheaeg', 'KNH', 'tonsilliit'];
+    const ex = ['holter', 'IGRA', 'HCV', 'jalaortoos', '7115', 'hüpertoonia', '1966', 'haigusleht', 'P21', 'relvaluba', 'meremees', 'nakkushaiguse teatis', 'õe retsept', 'hambaravihüvitis', 'e-konsultatsioon', 'PERH', 'ratastool', 'juhiload', 'residendi puhkus', 'abiarst', 'EEK-2', 'unepäevik', 'koolivaheaeg', 'KNH', 'tonsilliit'];
     const teemaHtml = !tj.length ? '' : sec('Igapäevatöö reeglid', tGroups(allGroups));
     el.results.innerHTML = `
       ${fundsHtml('Rahastus (metoodika § 6)')}
