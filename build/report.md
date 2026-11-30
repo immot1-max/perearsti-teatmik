@@ -1,4 +1,4 @@
-# Andmete uuendus 26.11.2026
+# Andmete uuendus 30.11.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
@@ -12,7 +12,7 @@
 - Töövõimetuslehe vormistamine ja andmete edastamine: [120122025010](https://www.riigiteataja.ee/akt/120122025010) kehtib alates 23.12.2025
 - Ravikindlustuse seadus (ajutise töövõimetuse hüvitis): [130062026028](https://www.riigiteataja.ee/akt/130062026028) kehtib alates 01.10.2026; tulevikus jõustub: [130062026029](https://www.riigiteataja.ee/akt/130062026029) alates 01.02.2027
 - Töötervishoiu ja tööohutuse seadus (haigushüvitis, P21): [116102026003](https://www.riigiteataja.ee/akt/116102026003) kehtib alates 26.10.2026
-- Relvaseadus (tervisekontroll): [130062026098](https://www.riigiteataja.ee/akt/130062026098) kehtib alates 01.10.2026; tulevikus jõustub: [117112026008](https://www.riigiteataja.ee/akt/117112026008) alates 27.11.2026, [117112026009](https://www.riigiteataja.ee/akt/117112026009) alates 01.01.2027, [117112026010](https://www.riigiteataja.ee/akt/117112026010) alates 01.03.2027, [117112026011](https://www.riigiteataja.ee/akt/117112026011) alates 01.07.2027
+- Relvaseadus (tervisekontroll): [117112026008](https://www.riigiteataja.ee/akt/117112026008) kehtib alates 27.11.2026 **(uus redaktsioon)**; tulevikus jõustub: [117112026009](https://www.riigiteataja.ee/akt/117112026009) alates 01.01.2027, [117112026010](https://www.riigiteataja.ee/akt/117112026010) alates 01.03.2027, [117112026011](https://www.riigiteataja.ee/akt/117112026011) alates 01.07.2027
 - Soetamisloa ja relvaloa taotleja tervisekontroll ja tervisenõuded: [126032015012](https://www.riigiteataja.ee/akt/126032015012) kehtib alates 01.04.2015
 - Abipolitseiniku seadus (tervisekontroll): [130062026002](https://www.riigiteataja.ee/akt/130062026002) kehtib alates 01.10.2026
 - Abipolitseiniku tervisekontrolli tingimused ja kord: [105072022007](https://www.riigiteataja.ee/akt/105072022007) kehtib alates 08.07.2022
@@ -23,7 +23,7 @@
 - Tervise infosüsteemi põhimäärus: [128032026002](https://www.riigiteataja.ee/akt/128032026002) kehtib alates 01.04.2026; tulevikus jõustub: [123102026010](https://www.riigiteataja.ee/akt/123102026010) alates 01.01.2027
 - Tervishoiuteenuse osutamise dokumenteerimise tingimused ja kord: [107072026008](https://www.riigiteataja.ee/akt/107072026008) kehtib alates 10.07.2026; tulevikus jõustub: [129102026002](https://www.riigiteataja.ee/akt/129102026002) alates 01.01.2027
 - Tervise infosüsteemi andmekoosseisud ja nende esitamise tingimused: [120032026003](https://www.riigiteataja.ee/akt/120032026003) kehtib alates 01.04.2026; tulevikus jõustub: [129102026003](https://www.riigiteataja.ee/akt/129102026003) alates 01.01.2027
-- Võlaõigusseadus: [120062026018](https://www.riigiteataja.ee/akt/120062026018) kehtib alates 01.09.2026; tulevikus jõustub: [117112026013](https://www.riigiteataja.ee/akt/117112026013) alates 27.11.2026, [117112026014](https://www.riigiteataja.ee/akt/117112026014) alates 01.01.2027, [117112026017](https://www.riigiteataja.ee/akt/117112026017) alates 01.02.2027, [117112026018](https://www.riigiteataja.ee/akt/117112026018) alates 01.03.2029
+- Võlaõigusseadus: [117112026013](https://www.riigiteataja.ee/akt/117112026013) kehtib alates 27.11.2026 **(uus redaktsioon)**; tulevikus jõustub: [117112026014](https://www.riigiteataja.ee/akt/117112026014) alates 01.01.2027, [117112026017](https://www.riigiteataja.ee/akt/117112026017) alates 01.02.2027, [117112026018](https://www.riigiteataja.ee/akt/117112026018) alates 01.03.2029
 - Immuniseerimiskava: [115072026005](https://www.riigiteataja.ee/akt/115072026005) kehtib alates 18.07.2026; tulevikus jõustub: [111072026171](https://www.riigiteataja.ee/akt/111072026171) alates 01.01.2028
 - Immuniseerimise korraldamise nõuded: [123052023016](https://www.riigiteataja.ee/akt/123052023016) kehtib alates 26.05.2023; tulevikus jõustub: [111072026170](https://www.riigiteataja.ee/akt/111072026170) alates 01.01.2028
 - Ravimite väljakirjutamine ja apteekidest väljastamine: [107072026011](https://www.riigiteataja.ee/akt/107072026011) kehtib alates 10.07.2026
@@ -48,8 +48,15 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
+- Allikas muutus: Tervisekassa: haigushüvitis ja hüvitiste võrdlustabel (uuendatud 2026-11-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: hooldushüvitis (uuendatud 2026-11-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: töötingimuste ajutine kergendamine (inimesele) (uuendatud 2026-11-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-11-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-11-30); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
+- Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
+- Hüvitise päevane ülempiir: {'aasta': 2027, 'eur': '134,60'}
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
