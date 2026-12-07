@@ -1,4 +1,4 @@
-# Andmete uuendus 04.12.2026
+# Andmete uuendus 07.12.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
@@ -37,12 +37,6 @@
 - SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
-## Mis muutus: uued kirjed
-- VÕS jõustub 01.03.2029: sisulist muutust ei leitud
-- VÕS jõustub 01.02.2027: sisulist muutust ei leitud
-- VÕS jõustub 01.01.2027: sisulist muutust ei leitud
-- VÕS jõustub 14.12.2026: sisulist muutust ei leitud
-
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
@@ -54,9 +48,9 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Tervisekassa: haigushüvitis ja hüvitiste võrdlustabel (uuendatud 2026-12-01); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: hooldushüvitis (uuendatud 2026-12-01); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: soodusravimid (kehtiv ravimite loetelu, piirhinnad, kokkuvõtlik tabel) (uuendatud 2026-12-01); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-07); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: IT juhendid, raviarvete saatmine (raviarvete reeglid, teenuse kirjeldus, lepingu erialad) (uuendatud 2026-12-04); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: IT juhendid, visiidi- ja voodipäevatasud (uuendatud 2026-12-04); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
