@@ -1,11 +1,11 @@
-# Andmete uuendus 07.12.2026
+# Andmete uuendus 10.12.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
 - Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [116062026010](https://www.riigiteataja.ee/akt/116062026010) alates 01.01.2027
 - Abivahendite loetelu, tõendi ja kaardi andmed: [126092026005](https://www.riigiteataja.ee/akt/126092026005) kehtib alates 01.10.2026
 - Mootorsõidukijuhi tervisekontroll ja tervisenõuded: [114072020021](https://www.riigiteataja.ee/akt/114072020021) kehtib alates 17.07.2020
-- Tervisekassa meditsiiniseadmete loetelu: [126062026020](https://www.riigiteataja.ee/akt/126062026020) kehtib alates 01.07.2026
+- Tervisekassa meditsiiniseadmete loetelu: [126062026020](https://www.riigiteataja.ee/akt/126062026020) kehtib alates 01.07.2026; tulevikus jõustub: [110122026008](https://www.riigiteataja.ee/akt/110122026008) alates 01.01.2027
 - Perearstiabi töökorraldus ning tervisekeskuse liigid ja nõuded: [126032026013](https://www.riigiteataja.ee/akt/126032026013) kehtib alates 01.05.2026
 - Perearsti nimistu moodustamine, muutmine ja piirarv: [104102024010](https://www.riigiteataja.ee/akt/104102024010) kehtib alates 07.10.2024
 - Tervishoiuteenuste korraldamise seadus: [130062026132](https://www.riigiteataja.ee/akt/130062026132) kehtib alates 01.10.2026; tulevikus jõustub: [130062026133](https://www.riigiteataja.ee/akt/130062026133) alates 01.01.2027
@@ -37,6 +37,9 @@
 - SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
+## Mis muutus: uued kirjed
+- Meditsiiniseadmete loetelu jõustub 01.01.2027: 154 meditsiiniseadme toote muutust, 10 sätet, 2 lisa
+
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
@@ -48,9 +51,7 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-07); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: IT juhendid, raviarvete saatmine (raviarvete reeglid, teenuse kirjeldus, lepingu erialad) (uuendatud 2026-12-04); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: IT juhendid, visiidi- ja voodipäevatasud (uuendatud 2026-12-04); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-09); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
