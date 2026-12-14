@@ -1,8 +1,8 @@
-# Andmete uuendus 10.12.2026
+# Andmete uuendus 14.12.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
-- Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [116062026010](https://www.riigiteataja.ee/akt/116062026010) alates 01.01.2027
+- Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [115122026015](https://www.riigiteataja.ee/akt/115122026015) alates 01.01.2027
 - Abivahendite loetelu, tõendi ja kaardi andmed: [126092026005](https://www.riigiteataja.ee/akt/126092026005) kehtib alates 01.10.2026
 - Mootorsõidukijuhi tervisekontroll ja tervisenõuded: [114072020021](https://www.riigiteataja.ee/akt/114072020021) kehtib alates 17.07.2020
 - Tervisekassa meditsiiniseadmete loetelu: [126062026020](https://www.riigiteataja.ee/akt/126062026020) kehtib alates 01.07.2026; tulevikus jõustub: [110122026008](https://www.riigiteataja.ee/akt/110122026008) alates 01.01.2027
@@ -23,10 +23,10 @@
 - Tervise infosüsteemi põhimäärus: [128032026002](https://www.riigiteataja.ee/akt/128032026002) kehtib alates 01.04.2026; tulevikus jõustub: [123102026010](https://www.riigiteataja.ee/akt/123102026010) alates 01.01.2027
 - Tervishoiuteenuse osutamise dokumenteerimise tingimused ja kord: [107072026008](https://www.riigiteataja.ee/akt/107072026008) kehtib alates 10.07.2026; tulevikus jõustub: [129102026002](https://www.riigiteataja.ee/akt/129102026002) alates 01.01.2027
 - Tervise infosüsteemi andmekoosseisud ja nende esitamise tingimused: [120032026003](https://www.riigiteataja.ee/akt/120032026003) kehtib alates 01.04.2026; tulevikus jõustub: [129102026003](https://www.riigiteataja.ee/akt/129102026003) alates 01.01.2027
-- Võlaõigusseadus: [117112026013](https://www.riigiteataja.ee/akt/117112026013) kehtib alates 27.11.2026; tulevikus jõustub: [104122026017](https://www.riigiteataja.ee/akt/104122026017) alates 14.12.2026, [104122026018](https://www.riigiteataja.ee/akt/104122026018) alates 01.01.2027, [104122026019](https://www.riigiteataja.ee/akt/104122026019) alates 01.02.2027, [104122026020](https://www.riigiteataja.ee/akt/104122026020) alates 01.03.2029
+- Võlaõigusseadus: [104122026017](https://www.riigiteataja.ee/akt/104122026017) kehtib alates 14.12.2026 **(uus redaktsioon)**; tulevikus jõustub: [104122026018](https://www.riigiteataja.ee/akt/104122026018) alates 01.01.2027, [104122026019](https://www.riigiteataja.ee/akt/104122026019) alates 01.02.2027, [104122026020](https://www.riigiteataja.ee/akt/104122026020) alates 01.03.2029
 - Immuniseerimiskava: [115072026005](https://www.riigiteataja.ee/akt/115072026005) kehtib alates 18.07.2026; tulevikus jõustub: [111072026171](https://www.riigiteataja.ee/akt/111072026171) alates 01.01.2028
 - Immuniseerimise korraldamise nõuded: [123052023016](https://www.riigiteataja.ee/akt/123052023016) kehtib alates 26.05.2023; tulevikus jõustub: [111072026170](https://www.riigiteataja.ee/akt/111072026170) alates 01.01.2028
-- Ravimite väljakirjutamine ja apteekidest väljastamine: [107072026011](https://www.riigiteataja.ee/akt/107072026011) kehtib alates 10.07.2026
+- Ravimite väljakirjutamine ja apteekidest väljastamine: [107072026011](https://www.riigiteataja.ee/akt/107072026011) kehtib alates 10.07.2026; tulevikus jõustub: [115122026003](https://www.riigiteataja.ee/akt/115122026003) alates 18.12.2026, [115122026004](https://www.riigiteataja.ee/akt/115122026004) alates 01.01.2027
 - Meremehe ja mereõppeasutusse õppima asuja tervisenõuded ja tervisekontroll: [115122021011](https://www.riigiteataja.ee/akt/115122021011) kehtib alates 18.12.2021
 - Tervishoiuteenuse osutamisel osalevad isikud ja tervise infosüsteemile juurdepääsu ulatus: [120032026005](https://www.riigiteataja.ee/akt/120032026005) kehtib alates 01.04.2026
 - Päästeseadus (vabatahtlik päästja ja abidemineerija): [130062026023](https://www.riigiteataja.ee/akt/130062026023) kehtib alates 01.10.2026
@@ -38,7 +38,9 @@
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
 ## Mis muutus: uued kirjed
-- Meditsiiniseadmete loetelu jõustub 01.01.2027: 154 meditsiiniseadme toote muutust, 10 sätet, 2 lisa
+- Metoodika jõustub 01.01.2027: 38 fondimuutust, 4 sätet, 8 lisa
+- Retseptimäärus jõustub 01.01.2027: 1 sätet
+- Retseptimäärus jõustub 18.12.2026: sisulist muutust ei leitud
 
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
@@ -51,7 +53,7 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-09); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Sotsiaalkindlustusamet: lapse puude raskusastme tuvastamine (uuendatud 2026-12-14); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
