@@ -48,11 +48,7 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: lapse puude raskusastme tuvastamine (uuendatud 2026-12-15); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-16); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Sotsiaalkindlustusamet: toetused puudega inimestele (uuendatud 2026-12-16); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: täiskasvanu hambaravihüvitis (uuendatud PDF sisu); vaata teemakaart üle (build/teemad.json)
-- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error timed out>)
+- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
