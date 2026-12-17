@@ -2,7 +2,7 @@
    Kest: võrgust (uusim versioon), võrguta või aeglase võrgu korral vahemälust.
    Andmed: vahemälust; app.js kontrollib version.json kaudu uut versiooni.
    Uue versiooni aktiveerimisel laaditakse avatud aknad automaatselt uuesti. */
-const SHELL = 'teatmik-shell-v40';
+const SHELL = 'teatmik-shell-v41';
 const NET_TIMEOUT = 3500;
 const DATA = 'teatmik-data-v1';
 const ASSETS = ['./', 'index.html', 'app.js', 'style.css', 'fonts.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -24,7 +24,10 @@ self.addEventListener('install', (e) => {
     const c = await caches.open(SHELL);
     await c.addAll(ASSETS);
     const d = await caches.open(DATA);
-    try { const r = await fetch('data/data.json', { cache: 'no-store' }); if (r.ok) await d.put('data/data.json', r); } catch (err) { /* hiljem */ }
+    // Kesta uuendamine ei tohi asendada juba kontrollitud andmefaili.
+    if (!(await d.match('data/data.json'))) {
+      try { const r = await fetch('data/data.json', { cache: 'no-store' }); if (r.ok) await d.put('data/data.json', r); } catch (err) { /* hiljem */ }
+    }
     self.skipWaiting();
   })());
 });
@@ -60,7 +63,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const c = await caches.open(DATA);
       if (url.search) {
-        // app.js küsib uut versiooni: võrgust ja vahemällu
+        // Uus rakendus kinnitab versiooni ja kuvamise enne vahemällu kirjutamist.
+        if (url.searchParams.has('verify')) return fetch(req, { cache: 'no-store' });
+        // Varasema rakenduse päring.
         const r = await fetch(req, { cache: 'no-store' });
         if (r.ok) await c.put('data/data.json', r.clone());
         return r;
