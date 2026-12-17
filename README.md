@@ -47,7 +47,17 @@ Valikud salvestatakse selles brauseriprofiilis (`localStorage`, võti `teatmik-f
 | ravijuhend.ee | Kõik RJNK kinnitatud ravijuhendid ja käsitlusjuhendid: kood, kinnitamise ja avaldamise kuupäev, erialad, võtmesõnad (otsingus sünonüümid), lisade otselingid, kogu juhendi PDF ja patsiendijuhend; valitud lisad pildina |
 | Tegevusjuhendid väljaspool ravijuhend.ee-d | „Lähisuhtevägivalla käsitlus perearstiabis“ (IMPACT, TÜ tõenduspõhise praktika keskus, versioon 2.0, 16.10.2026, justdigi.ee): lisade otselingid, lisa 1 (käsitlusalgoritm) ja lisa 2 (edasise abi korraldus) pildina, käsitsi kokkuvõte koos kontrollitud õigusviidetega |
 
+## E-konsultatsiooni kontrollnimekiri
+
+Otsi näiteks „kardioloog e-konsultatsioon“ või vali e-konsultatsiooni teemakaardil eriala. Kaart näitab suunajat, metoodika lisa linki ning õigusaktide viimase kontrolli kuupäeva. Märkeruudud on abiks saatekirja ülevaatamisel. Neid ei salvestata ega saadeta. Eriala vahetus või kaardi sulgemine kustutab märked.
+
+„Kopeeri saatekirja põhi“ kopeerib tühjad väljad valitud eriala jaoks. Patsiendi andmed lisa alles terviseinfosüsteemis. Põhja väljad on töövahend ja üksikud näited võivad olla asjakohased ainult osal juhtudest. Suunamise täpsed nõuded, uuringute tähtajad ja erandid kontrolli alati lingitud lisast.
+
+Ehitaja eraldab metoodika XML-is olevatest PDF-idest suunamise tingimused ja saatekirja nõuded enne eriarsti vastuse osa. Väljavõte on seotud lisa täpse URL-iga. Kui lisa struktuuri ei tunta ära, andmefail on varasem või redaktsiooni tähtaeg on möödas, kuvab kaart hoiatusega meelespea ja PDF-i lingi. Redaktsiooni vahetumisel kontrolli ka lühikesi erialapõhiseid välju (`EK_FIELDS`). Reaalsete lisade lisatest kasutab ehitaja XML-vahemälu või Riigi Teataja võrguühendust (`TEST_RT_LISAD=1 pytest tests/test_ekons_live.py`).
+
 ## Mis muutus
+
+Teenuse otsingureal kuvatakse lähim avaldatud muudatus, avatud kaardil kõik teadaolevad tulevased muudatused kuupäevade ja viidetega. Fondist eemaldamine ja teise fondi lisamine sama redaktsiooni piires on üks üleminek. Kehtiv hind ja fond tulevad endiselt praegusest andmefailist. Jõustumiskuupäeva saabudes palub vana andmefail kontrollida algallikat. Täpne koodiotsing näitab ka avaldatud muudatust, mille kohta kehtivat teenusekaarti veel pole.
 
 Vaade „Mis muutus (seadused ja määrused)“ (avalehel ja kategooriana) võrdleb iga jälgitava seaduse ja määruse viimase 12 kuu jooksul jõustunud ja Riigi Teatajas juba avaldatud tulevasi redaktsioone eelmisega (`build/muutused.py`):
 

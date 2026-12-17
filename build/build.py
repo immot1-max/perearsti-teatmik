@@ -37,7 +37,7 @@ import muutused
 import ravijuhendid
 import rta_reeglid
 
-BUILD_VERSION = "2"
+BUILD_VERSION = "3"
 API = "https://www.riigiteataja.ee/public-api/api/v1"
 RT = "https://www.riigiteataja.ee/akt/"
 NS = "{maarus_1_10.02.2010}"
@@ -1041,6 +1041,7 @@ def build_teemad(cfg, sources, par_text, dyn, lisad, text_at=None):
                 if ek:
                     tabs.append({"n": "Saatekirja ja vastuse nõuded erialade kaupa (metoodika lisad)",
                                  "pais": ["E-konsultatsioon", "Saatja", "Nõuded"],
+                                 "checklists": dyn.get("ekons_parts", {}),
                                  "read": [[n + (f", {note}" if note else ""), saatja, [f"Lisa {nr}", u]] for n, saatja, note, nr, u in ek],
                                  "markus": "Saatja on lisa pealkirjas nimetatud suunaja. Lisad loetakse kehtivast metoodikast igal andmekontrollil.",
                                  "a": [ref(["metoodika", "§ 6"])]})
@@ -1609,6 +1610,7 @@ def build(args):
     # metoodika lisad: teenuste standardkulu komponendid ja e-konsultatsiooni nõuded erialade kaupa
     ml = met_lisad.lisad_info(xmls["metoodika"], met["id"], cache, aktilisa_url)
     dyn["ekons"] = ml.get("ekons")
+    dyn["ekons_parts"] = ml.get("checklists", {})
     fut_cache, fut_warn = {}, []
 
     def text_at(src, date):

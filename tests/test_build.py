@@ -213,6 +213,34 @@ def test_table_entries_without_code_header_is_empty():
     assert B.table_entries([["Nimetus", "Hind"], ["Midagi", "1,00"]]) == []
 
 
+def test_ekons_parts_keeps_context_and_stops_before_reply():
+    text = """A. Patsient suunatakse näidustusel.
+    B. Patsienti ei suunata erandjuhul. C. Määruse järgi
+    1. Saatekirjal tuleb esitada järgnev info:
+    1.1. Kaebused. 1.2. Uuringud sõltuvalt seisundist:
+    1.2.1. Esimesel juhul uuring A. 1.2.2. Teisel juhul uuring B.
+    2. Saatekirjale lisaks tuleb esitada fotod. 2.1. Nõuded fotole.
+    3. E-konsultatsiooni vastuse korral arsti otsus."""
+    parts = B.met_lisad.ekons_parts(text)
+    assert len(parts["conditions"]) == 2
+    assert len(parts["fields"]) == 3
+    assert "uuring A" in parts["fields"][1] and "uuring B" in parts["fields"][1]
+    assert "Nõuded fotole" in parts["fields"][2] and "arsti otsus" not in str(parts)
+    assert B.met_lisad.ekons_parts(text.split("3. E-")[0]) is None
+    assert B.met_lisad.ekons_parts(text.replace("B. Patsienti", "Patsienti")) is None
+
+
+def test_ekons_special_conditions_and_parentheses():
+    text = """A. Patsient suunatakse. B. Töötervishoiuarst suunab.
+    C. Patsienti ei suunata. D. Määruse alusel
+    1. Saatekirjale lisada järgnev informatsioon:
+    1) Anamnees 2) Muud andmed
+    2.E-konsultatsiooni vastusena esitada:"""
+    parts = B.met_lisad.ekons_parts(text)
+    assert len(parts["conditions"]) == 3
+    assert parts["fields"] == ["1) Anamnees", "2) Muud andmed"]
+
+
 # ----------------------------------------------------------------- avaldatud andmefail
 
 def test_published_data_has_expected_shape(data):

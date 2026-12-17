@@ -484,6 +484,115 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     expired.close();
   }
 
+  // Kui kaldume uude aastasse, ei tohi ennustada kontrollimata andmete kehtivust.
+  {
+    const clock = { now: Date.parse('2026-12-30T12:00:00Z') };
+    const data = JSON.parse(DATA_RAW);
+    const service = data.items.find((x) => x.t === 's' && x.c === '6417');
+    service.f = ['f37'];
+    const change = { src: 'metoodika', k: 'test', tul: true, n: 'Testmuudatus', lyh: 'Metoodika',
+      u: 'https://www.riigiteataja.ee/akt/1', eu: 'https://www.riigiteataja.ee/akt/2', alates: '2027-01-01',
+      fond: [['lisaks', '+', '6417', service.n], ['uuring', '-', '6417', service.n], ['lisaks', '+', 'XYZ99', 'Uus teenus']] };
+    data.muutused = [change, { ...change, k: 'hind', src: 'ttl', alates: '2027-02-01', fond: [],
+      kood: { hind: [['6417', 10, 11]], nimi: [['6417', 'Senine', 'Uus nimi']] } },
+      { ...change, k: 'vana', tul: false, alates: '2025-01-01' }];
+    const a = await boot({ clock, files: { 'data/data.json': JSON.stringify(data), 'data/version.json': null } });
+    await a.type('6417');
+    const card = () => a.res().querySelector('article .change-line');
+    check('koodil on fondi vahetus ühel real', card()?.textContent.includes('01.01.2027 · Uuringufond → Tegevusfond') &&
+      !!a.res().querySelector('article .badge.f37') && !a.res().querySelector('article .badge.lisaks'));
+    await openRows(a, 1);
+    const notices = () => a.res().querySelectorAll('article .change-note');
+    check('hilisem hind ja nimi on eraldi koos algallikaga', notices().length === 2 &&
+      /11,00/.test(notices()[1].textContent) && notices()[1].textContent.includes('Uus nimi') &&
+      notices()[0].querySelector('a').href === change.u);
+    clock.now += 2 * 86400000;
+    a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));
+    await sleep(60);
+    check('jõustumispäeval hoiatab vana versioon', notices()[0]?.textContent.includes('kontrolli algallikat'));
+    await a.type('XYZ99');
+    check('tulevane kood on leitav kehtiva teenuseta', a.res().querySelector('.change-note')?.textContent.includes('Tegevusfond'));
+    a.click(a.w.document.querySelector('#chips [data-filter="all"]'));
+    await a.type('');
+    a.click(a.w.document.querySelector('#chips [data-filter="u"]'));
+    const target = [...a.res().querySelectorAll('article')].find((r) => r.textContent.includes('01.01.2027'));
+    a.click(target.querySelector('.head'));
+    const rows = [...a.res().querySelectorAll('.detail tr')].filter((r) => r.textContent.includes('6417'));
+    check('muudatuste tabelis on fondi vahetus ühel real', rows.length === 1 &&
+      rows[0].textContent.includes('Uuringufond → Tegevusfond') && !a.errors.length, noErr(a));
+    a.close();
+  }
+
+  // Kontrollnimekiri kasutab ainult valitud lisa andmeid. Kasutaja märgid ja otsing jäävad kopeeritavast tekstist välja.
+  {
+    const data = JSON.parse(DATA_RAW);
+    const tb = data.items.find((x) => x.t === 'j' && x.k === 'ekons').tab.find((t) => t.read);
+    const cardio = tb.read.findIndex(([n]) => n.startsWith('Kardioloog'));
+    const skin = tb.read.findIndex(([n]) => n.startsWith('Dermatoveneroloog'));
+    const url = tb.read[cardio][2][1];
+    tb.checklists = { [url]: { conditions: ['A. Esimene tingimus', 'B. Teine tingimus'],
+      fields: ['1.1. Kaebused', '1.2. Uuringud <kontroll>'] } };
+    delete tb.checklists[tb.read[skin][2][1]];
+    const clock = { now: Date.parse(data.meta.date + 'T09:00:00Z') };
+    const files = { 'data/data.json': JSON.stringify(data), 'data/version.json': null };
+    const a = await boot({ mobile: true, files, clock, search: '?k=j:ekons' });
+    const panel = (s) => a.res().querySelector('.ek-panel ' + s);
+    const select = (idx) => {
+      const field = panel('select');
+      field.value = String(idx);
+      field.dispatchEvent(new a.w.Event('change', { bubbles: true }));
+    };
+    check('eriala tuleb teadlikult valida', panel('select').value === '' && !panel('.ek-list'));
+    let copied = '', blocked = false;
+    Object.defineProperty(a.w.navigator, 'clipboard', { value: { writeText: async (s) => {
+      if (blocked) throw new Error('Lõikelaud on blokeeritud');
+      copied = s;
+    } } });
+    select(cardio);
+    check('suunamise tingimused, täpne PDF ja ohutult kuvatud nõuded', panel('.ek-conditions').textContent.includes('B. Teine') &&
+      panel('.ek-source a').href === url && !panel('kontroll') && panel('.ek-list').textContent.includes('<kontroll>'));
+    const saved = a.w.localStorage.length;
+    a.click(panel('input'));
+    check('märge jääb ainult avatud vaatesse', panel('input').checked && saved === a.w.localStorage.length);
+    a.click(panel('[data-act="ek-copy"]'));
+    await sleep(0); // Asünkroonne lõikelauatoiming ja tagasiside peavad lõppema enne akna sulgemist.
+    check('kopeeritav tühi põhi arvestab eriala', a.w.document.querySelector('.toast')?.textContent === 'Saatekirja põhi kopeeritud' &&
+      copied.includes('Kardioloog') && copied.includes('EKG') && !copied.includes('kontroll>'));
+    a.click(panel('[data-act="ek-reset"]'));
+    check('valikute tühjendamine', !panel('input:checked'));
+    a.click(panel('input'));
+    select(skin);
+    check('eriala vahetus eemaldab eelmise valikud ja vanem andmefail suunab PDF-i', !panel('input:checked') && !panel('.ek-conditions') &&
+      panel('.note')?.textContent.includes('väljavõte') && /foto/.test(panel('pre').textContent) && !panel('pre').textContent.includes('EKG'));
+    blocked = true;
+    a.click(panel('[data-act="ek-copy"]'));
+    await sleep(0);
+    check('keelatud lõikelauaga avaneb tekst käsitsi kopeerimiseks', panel('.ek-preview').open &&
+      a.w.document.querySelector('.toast')?.textContent.includes('Automaatne kopeerimine ei õnnestunud'));
+    const templates = new Set();
+    for (let i = 0; i < tb.read.length; i++) {
+      select(i);
+      if (panel('.ek-source a').href === tb.read[i][2][1]) templates.add(panel('pre').textContent.split('\n').slice(1).join('\n'));
+    }
+    check('eraldi põhi ja õige algallikas igal erialal', templates.size === tb.read.length && !a.errors.length, templates.size + ' eriala' + noErr(a));
+    select('');
+    check('tühja erialaga ei jää eelmise eriala kopeerimisnuppu', !panel('[data-act="ek-copy"]'));
+    a.close();
+    const b = await boot({ files, clock });
+    await b.type('kardioloog e-konsultatsioon');
+    await openRows(b, 1);
+    check('erialaga otsing valib nõuetekohase kontrollnimekirja', b.res().querySelector('.ek-select')?.value === String(cardio) && !b.errors.length, noErr(b));
+    b.close();
+    data.meta.sources.metoodika.kuni = '2020-01-01';
+    const old = await boot({ clock, search: '?k=j:ekons', files: { ...files, 'data/data.json': JSON.stringify(data) } });
+    const field = old.res().querySelector('.ek-select');
+    field.value = String(cardio);
+    field.dispatchEvent(new old.w.Event('change', { bubbles: true }));
+    check('aegunud metoodika ei esita vana väljavõtet kehtivana', !old.res().querySelector('.ek-conditions') &&
+      old.res().querySelector('.ek-body .note')?.textContent.includes('aegunud'));
+    old.close();
+  }
+
   if (unhandled.length) { console.log('VIGA käsitlemata vead: ' + unhandled.slice(0, 3).join(' | ')); fail++; }
   console.log(fail ? `\n${fail} kontrolli ebaõnnestus` : '\nKõik kontrollid läbitud');
   process.exit(fail ? 1 : 0);

@@ -603,3 +603,38 @@ details.mkall > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; 
 @media (max-height: 480px) and (orientation: landscape) {
   .top { position: static; }
 }
+
+.change-line {
+  grid-column: 1 / -1; justify-self: start; font-size: .84rem; font-weight: 500;
+  color: var(--warn-ink); background: var(--warn-bg); padding: 3px 8px; border-radius: 6px; margin-top: 4px;
+}
+.change-note { margin-top: 8px; }
+.change-note a { display: inline-block; margin-top: 4px; font-size: .82rem; }
+
+.ek-panel {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  min-width: 0; padding: 12px; font-size: .92rem; overflow-wrap: anywhere;
+}
+.ek-select {
+  display: block; width: 100%; max-width: 100%; min-height: 46px; margin-top: 6px;
+  padding: 8px; border: 1px solid var(--accent); border-radius: 7px;
+  font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface);
+}
+.ek-body:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 10px; }
+.ek-body p { margin: 0; }
+.ek-source { font-weight: 500; }
+.ek-body summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 10px 0; }
+.ek-conditions p { padding: 8px 0; border-top: 1px solid var(--line); white-space: pre-line; }
+.ek-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.ek-list { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.ek-list label { display: flex; gap: 10px; padding: 10px; min-height: 44px; cursor: pointer; }
+.ek-list label + label { border-top: 1px solid var(--line); }
+.ek-list input { flex: none; width: 19px; height: 19px; accent-color: var(--accent); margin: 2px 0; }
+.ek-list label:has(:checked) { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ek-list span { white-space: pre-line; }
+.ek-preview pre { white-space: pre-wrap; margin: 0; padding: 10px; background: var(--surface); font: inherit; border-radius: 6px; user-select: all; }
+.ek-body > .btn { min-height: 44px; justify-self: start; }
+@media (max-width: 640px) {
+  .ek-panel { padding: 8px; }
+  .ek-body > .btn { justify-self: stretch; }
+}

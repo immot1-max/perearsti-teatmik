@@ -12,7 +12,7 @@ import re
 
 import pdfplumber
 
-VERSION = 2
+VERSION = 3
 
 # Standardkulu tabeli veergude vasakud piirid (pt). Päisest loetud: teenuse kood 20,
 # ressursi kood 78, nimi 153, keskmine maht 267, ühiku maksumus 337, mõõtühik 396, optimaalne maht 466.
@@ -114,12 +114,45 @@ def ekons_info(title):
     return (to[0].upper() + to[1:] + " e-konsultatsioon", sender, note)
 
 
+def ekons_parts(text):
+    """Eralda lisa suunamistingimused ja saatekirja punktid, mitte eriarsti vastuse nõuded.
+
+    Säilita alamtingimused koos ülemise punktiga. Tundmatu struktuuri puhul
+    jääb kasutajale PDF ning väljavõtet ei esitata täieliku loendina.
+    """
+    s = " ".join(text.replace("\u00ad", "").replace("\uf0b7", "•").split())
+    if "(cid:" in s or "\ufffd" in s:
+        return None
+    # Töötervishoius on tingimuste jaotisi kolm. Ortodontia B käsitleb
+    # suunamist, seega ei tohi B-d automaatselt nimetada välistusteks.
+    titles = list(re.finditer(r"\b([A-D])\.\s*(?=Patsien|Täiskasvan|Alla |E-konsult|Töötervishoiu|Määruse)", s, re.I))
+    if "".join(m[1].upper() for m in titles) not in ("ABC", "ABCD"):
+        return None
+    if not s[titles[-1].end():].lower().startswith("määruse"):
+        return None
+    sections = [s[a.start():b.start()].strip() for a, b in zip(titles, titles[1:])]
+    content = s[titles[-1].end():]
+    start = re.search(r"\b1\.\s*Saatekirjal(?:e)?\s+[^:]{1,140}:", content, re.I)
+    end = re.search(r"\b[23]\.\s*E-\s*konsultatsiooni vastuse", content, re.I)
+    if not start or not end or start.end() >= end.start():
+        return None
+    req = content[start.end():end.start()].strip()
+    if not re.search(r"\b(?:1\.1[. ]|1\))", req):
+        return None
+    # Fotode nõuded võivad olla eraldi punktis 2. Ära tükelda
+    # tingimuslikke alaloendeid (nt 1.1.1) ega nummerda neid ümber.
+    pattern = r"(?<!\S)(?=\d+\)\s*)" if req.startswith("1)") else r"(?<!\S)(?=1\.\d+(?:\.(?!\d)|\s)|2\.\s*Saatekirjale)"
+    fields = [part.strip() for part in re.split(pattern, req) if part.strip()]
+    return {"conditions": sections, "fields": fields}
+
+
 def lisad_info(xml, met_id, cache_dir, aktilisa_url):
     p = os.path.join(cache_dir, f"metlisad_{met_id}_v{VERSION}.json") if cache_dir else None
     if p and os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             return json.load(f)
     lisad, kulu, ekons, warn = [], None, [], []
+    checklists = {}
     for name, b64 in re.findall(r'<fail[^>]*failNimi="([^"]+\.pdf)"[^>]*>([A-Za-z0-9+/=\s]+)</fail>', xml, re.I):
         mnr = re.search(r"lisa[_\s-]*(\d+)", name, re.I)
         nr = int(mnr.group(1)) if mnr else None
@@ -149,7 +182,15 @@ def lisad_info(xml, met_id, cache_dir, aktilisa_url):
             info = ekons_info(flat[:900])
             if info:
                 ekons.append([info[0], info[1], info[2], nr, url])
-    out = {"lisad": lisad, "kulu": kulu, "ekons": sorted(ekons, key=lambda x: x[0].lower()), "warn": warn}
+                try:
+                    parts = ekons_parts("\n".join([first] + [page.extract_text() or "" for page in pdf.pages[1:]]))
+                except Exception:  # üks loetamatu lisa ei tohi kaotada teiste erialade viiteid
+                    parts = None
+                if parts:
+                    checklists[url] = parts
+                else:
+                    warn.append(f"E-konsultatsiooni lisa {nr} ({info[0]}) vajab käsitsi kontrolli. Väljavõte jäeti ära.")
+    out = {"lisad": lisad, "kulu": kulu, "checklists": checklists, "ekons": sorted(ekons, key=lambda x: x[0].lower()), "warn": warn}
     if p:
         os.makedirs(cache_dir, exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
