@@ -484,6 +484,45 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     expired.close();
   }
 
+  // Kui kaldume uude aastasse, ei tohi ennustada kontrollimata andmete kehtivust.
+  {
+    const clock = { now: Date.parse('2026-12-30T12:00:00Z') };
+    const data = JSON.parse(DATA_RAW);
+    const service = data.items.find((x) => x.t === 's' && x.c === '6417');
+    service.f = ['f37'];
+    const change = { src: 'metoodika', k: 'test', tul: true, n: 'Testmuudatus', lyh: 'Metoodika',
+      u: 'https://www.riigiteataja.ee/akt/1', eu: 'https://www.riigiteataja.ee/akt/2', alates: '2027-01-01',
+      fond: [['lisaks', '+', '6417', service.n], ['uuring', '-', '6417', service.n], ['lisaks', '+', 'XYZ99', 'Uus teenus']] };
+    data.muutused = [change, { ...change, k: 'hind', src: 'ttl', alates: '2027-02-01', fond: [],
+      kood: { hind: [['6417', 10, 11]], nimi: [['6417', 'Senine', 'Uus nimi']] } },
+      { ...change, k: 'vana', tul: false, alates: '2025-01-01' }];
+    const a = await boot({ clock, files: { 'data/data.json': JSON.stringify(data), 'data/version.json': null } });
+    await a.type('6417');
+    const card = () => a.res().querySelector('article .change-line');
+    check('koodil on fondi vahetus ühel real', card()?.textContent.includes('01.01.2027 · Uuringufond → Tegevusfond') &&
+      !!a.res().querySelector('article .badge.f37') && !a.res().querySelector('article .badge.lisaks'));
+    await openRows(a, 1);
+    const notices = () => a.res().querySelectorAll('article .change-note');
+    check('hilisem hind ja nimi on eraldi koos algallikaga', notices().length === 2 &&
+      /11,00/.test(notices()[1].textContent) && notices()[1].textContent.includes('Uus nimi') &&
+      notices()[0].querySelector('a').href === change.u);
+    clock.now += 2 * 86400000;
+    a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));
+    await sleep(60);
+    check('jõustumispäeval hoiatab vana versioon', notices()[0]?.textContent.includes('kontrolli algallikat'));
+    await a.type('XYZ99');
+    check('tulevane kood on leitav kehtiva teenuseta', a.res().querySelector('.change-note')?.textContent.includes('Tegevusfond'));
+    a.click(a.w.document.querySelector('#chips [data-filter="all"]'));
+    await a.type('');
+    a.click(a.w.document.querySelector('#chips [data-filter="u"]'));
+    const target = [...a.res().querySelectorAll('article')].find((r) => r.textContent.includes('01.01.2027'));
+    a.click(target.querySelector('.head'));
+    const rows = [...a.res().querySelectorAll('.detail tr')].filter((r) => r.textContent.includes('6417'));
+    check('muudatuste tabelis on fondi vahetus ühel real', rows.length === 1 &&
+      rows[0].textContent.includes('Uuringufond → Tegevusfond') && !a.errors.length, noErr(a));
+    a.close();
+  }
+
   if (unhandled.length) { console.log('VIGA käsitlemata vead: ' + unhandled.slice(0, 3).join(' | ')); fail++; }
   console.log(fail ? `\n${fail} kontrolli ebaõnnestus` : '\nKõik kontrollid läbitud');
   process.exit(fail ? 1 : 0);

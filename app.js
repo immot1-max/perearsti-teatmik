@@ -427,6 +427,7 @@
       data._uAdded = true;
     }
     const items = data.items;
+    state.serviceChanges = indexServiceChanges(items);
     const rules = data.rules;
     const codeSet = new Set(items.filter((x) => x.t === 's').map((x) => x.c));
     const keys = [];
@@ -867,7 +868,13 @@
     html += `<div class="summary"><span>${total ? `${total} ${total === 1 ? 'vaste' : 'vastet'}` : ''}${total > shown.length ? `, näitan ${shown.length}` : ''}</span>${q || state.fund || state.filter !== 'all' ? '<button class="btn" data-act="clear">Tühjenda</button>' : ''}</div>`;
 
     if (hidden && state.pa) html += `<div class="hidden-note">${hidden} ${hidden === 1 ? 'vaste' : 'vastet'} väljaspool perearstiabi on peidetud.<button class="btn" data-act="pa-off">Näita kõiki</button></div>`;
-    if (!total && (yCard || matches?.outside)) {
+    const code = q.toUpperCase();
+    const planned = !state.byCode[code] && !state.fund && ['all', 's'].includes(state.filter) && state.serviceChanges.get(code);
+    if (planned) {
+      const name = planned.find((x) => x.name)?.name;
+      html += `<section class="section"><h2>${esc(code)} · ${esc(name || 'Teenus')}</h2><p class="small">Kehtiva teenuse kirje andmefailis puudub.</p>${serviceNotice(code)}</section>`;
+    }
+    if (!total && (planned || yCard || matches?.outside)) {
       // Sünniaasta või täpne kood on vastus.
     } else if (!total) {
       html += `<p class="empty">Midagi ei leitud. Proovi lühemat sõna või koodi algust.</p>`;
@@ -887,7 +894,7 @@
       html += '</div>';
       if (total > shown.length) html += `<button class="btn more" data-act="more">Näita veel ${cutAt(state.limit + 60, total) - shown.length}</button>`;
     }
-    if (q) html += notFoundHtml(!total && !yCard && !matches?.outside);
+    if (q) html += notFoundHtml(!total && !planned && !yCard && !matches?.outside);
     html += pinHtml();
     r.innerHTML = html;
   }
@@ -947,6 +954,7 @@
       head = `<span class="name">${hl(it.n, re)}</span><span class="price"><small>${esc(ageRange(it))}</small></span>
         <span class="meta"><span class="badge soel">sõeluuring</span>${it.sy ? `<span>${esc(it.kes || '')}</span>` : ''}${intText(it) ? `<span>${esc(intText(it))}</span>` : ''}<span>${esc(yrs)}</span>${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
     }
+    if (!open && it.t === 's') head += serviceNotice(it.c, true);
     if (!open && !opt.pin) head += topicExcerpt(it, opt.terms);
     const toggle = opt.pin ? 'data-act="pin-toggle"' : `data-open="${it._id}"`;
     const star = starButton(it);
@@ -954,6 +962,57 @@
   }
 
   // ------------------------------------------------------------ mis muutus
+  // Sama redaktsiooni välja- ja lisamisread kirjeldavad üht fondi vahetust.
+  function fundChanges(it) {
+    const rows = new Map();
+    for (const [key, sign, code, name] of it.fond || []) {
+      if (!rows.has(code)) rows.set(code, { code, name, from: [], to: [] });
+      const row = rows.get(code);
+      const group = sign === '+' ? row.to : row.from;
+      const label = FUND_ROLE[key]?.[1] || key;
+      if (!group.includes(label)) group.push(label);
+    }
+    return [...rows.values()];
+  }
+
+  function fundText(row) {
+    const a = row.from.join(', '), b = row.to.join(', ');
+    if (a && b) return a + ' → ' + b;
+    return a ? 'Fondist välja · ' + a : 'Lisandub fondi · ' + b;
+  }
+
+  // Tulevikuandmed ei osale kehtiva hinna ega fondi määramisel.
+  function indexServiceChanges(items) {
+    const index = new Map();
+    for (const it of items.filter((x) => x.t === 'u' && x.tul).sort((a, b) => a.alates.localeCompare(b.alates))) {
+      const add = (code, text, name) => {
+        if (!index.has(code)) index.set(code, []);
+        const list = index.get(code);
+        if (!list.length || list[list.length - 1].it !== it) list.push({ it, lines: [], name });
+        list[list.length - 1].lines.push(text);
+      };
+      for (const row of fundChanges(it)) add(row.code, fundText(row), row.name);
+      const k = it.kood || {};
+      for (const [c, a, b] of k.hind || []) add(c, 'Piirhind ' + (fmtEur(a) || '–') + ' → ' + (fmtEur(b) || '–'));
+      for (const [c, a, b] of k.nimi || []) add(c, 'Nimetus „' + a + '“ → „' + b + '“');
+      for (const [c, n, p] of k.uus || []) add(c, 'Uus kood' + (p == null ? '' : ' · ' + fmtEur(p)), n);
+      for (const [c, n] of k.kadunud || []) add(c, 'Kood jääb loetelust välja', n);
+    }
+    return index;
+  }
+
+  function serviceNotice(code, short = false) {
+    const entries = state.serviceChanges.get(code);
+    if (!entries) return '';
+    return entries.slice(0, short ? 1 : entries.length).map(({ it, lines }) => {
+      const date = fmtDate(it.alates);
+      const title = dueChange(it) ? date + ' · kontrolli algallikat' : 'Alates ' + date;
+      if (short) return `<span class="change-line">${title} · ${esc(lines[0])}</span>`;
+      return `<div class="note change-note"><b>${title}</b><div>${lines.map(esc).join('<br>')}</div>
+        <a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.lyh || it.n)} · Riigi Teataja ↗</a></div>`;
+    }).join('');
+  }
+
   function uCount(list) {
     const rows = list || [];
     return [rows.length, rows.filter((r) => (state.byCode[r[0]] || {}).pa).length];
@@ -971,7 +1030,7 @@
     add(k.nimi, 'nimemuutus', 'nimemuutust');
     const n1 = (n, one, many) => { if (n) p.push(`${n} ${n === 1 ? one : many}`); };
     if (it.fondPct) p.push('fondi protsent muutus');
-    n1((it.fond || []).length, 'fondimuutus', 'fondimuutust');
+    n1(fundChanges(it).length, 'fondimuutus', 'fondimuutust');
     if (it.abiv) n1(it.abiv.uus.length + it.abiv.kadunud.length + it.abiv.muut.length, 'abivahendi muutus', 'abivahendi muutust');
     if (it.ms) n1(it.ms.uus.length + it.ms.kadunud.length + it.ms.hind.length + it.ms.pct.length, 'toote muutus', 'toote muutust');
     n1((it.pars || []).length + (it.parsVeel || 0), 'säte', 'sätet');
@@ -1040,7 +1099,8 @@
     if (it.fondPct) {
       h += `<p class="note">${Object.entries(it.fondPct).map(([f, [a, b]]) => `${esc((FUND_ROLE[f] || [f, f])[1])}: kuni ${a ?? '–'}% → kuni ${b ?? '–'}% nimistu pearahadeks arvestatud summast`).join('<br>')}</p>`;
     }
-    h += uTable(it, 'fond', 'Fondide koodid', ['Fond', '', 'Kood', 'Teenus'], it.fond, ([f, sgn, c, n]) => `<tr><td><span class="badge ${esc((FUND_ROLE[f] || [f])[0])}">${esc((FUND_ROLE[f] || [f, f])[1])}</span></td><td>${sgn === '+' ? '<b class="plus">lisandus</b>' : '<b class="minus">välja</b>'}</td><td>${codeBtn(c)}</td><td>${esc(n)}</td></tr>`);
+    h += uTable(it, 'fond', 'Fondide koodid', ['Kood', 'Teenus', 'Rahastuse muutus'], fundChanges(it),
+      (r) => `<tr><td>${codeBtn(r.code)}</td><td>${esc(r.name)}</td><td>${esc(fundText(r))}</td></tr>`);
     if (it.abiv) {
       const fl = (f) => f.map((x) => AB_LABEL[x] || x).join(', ');
       h += uTable(it, 'ab-muut', 'Muudetud abivahendid', ['Kood', 'Abivahend', 'Muutunud'], it.abiv.muut, ([c, n, f]) => `<tr><td><button class="code" data-q="${esc(c)}">${esc(c)}</button></td><td>${esc(n)}</td><td>${esc(fl(f))}</td></tr>`);
@@ -1210,7 +1270,7 @@
     const d = state.data;
     const re = state.hl;
     if (it.t === 's') {
-      let h = '<dl class="kv">';
+      let h = serviceNotice(it.c) + '<dl class="kv">';
       if (zeroLabel(it)) {
         h += `<div><dt>Piirhind</dt><dd>${zeroLabel(it) === 'pearahasisene' ? 'Pearahasisene tegevuse kood' : 'Statistiline kood'} (Torus piirhind 0 €)</dd></div>`;
       } else if (it.p != null) {
