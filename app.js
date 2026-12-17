@@ -807,6 +807,80 @@
     render();
     syncUrl();
   }
+  // TEHIKu loend on põhiandmetest eraldi. Otsingutekst ei lähe päringu URL-i.
+  const RHK_VERSION = '11.0.0';
+  const RHK_SOURCE = 'https://teabekeskus.tehik.ee/et/loendid/rhk10/' + RHK_VERSION;
+  let rhkIndex = null;
+  let rhkLoading = null;
+  function loadRhk() {
+    if (!rhkLoading) {
+      rhkLoading = fetch('data/rhk.json').then(async (res) => {
+        if (!res.ok) throw new Error('RHK-10');
+        const data = await res.json();
+        if (data.version !== RHK_VERSION || data.source !== RHK_SOURCE || !Array.isArray(data.rows) || data.rows.length !== 37205) throw new Error('RHK-10 versioon');
+        rhkIndex = data.rows.map(([code, name]) => ({ code, name, key: code.toLowerCase().replace('.', ''), text: norm(name) }));
+      }).finally(() => { rhkLoading = null; });
+    }
+    return rhkLoading;
+  }
+  function rhkQuery(q) {
+    return norm(q.replace(/^rhk(?:[ -]?10)?(?:\s+|$)/i, ''));
+  }
+  function rhkMatches(q) {
+    const terms = rhkQuery(q).split(' ').filter(Boolean);
+    const code = terms.find((s) => /^[a-z]\d{1,2}(?:\.?\d{1,2})?$/.test(s)) || '';
+    const prefix = code.replace('.', '');
+    const words = terms.filter((s) => s !== code);
+    if (!prefix && (!words.length || !/[a-z]/.test(words.join('')) || words.join('').length < 2)) return [];
+    const qNorm = words.join(' ');
+    const groups = [[], [], [], [], []];
+    for (const row of rhkIndex) {
+      if (prefix && !row.key.startsWith(prefix)) continue;
+      if (!words.every((s) => row.text.includes(s) || (s === 'diabeet' && row.text.includes('suhkurtobi')))) continue;
+      const rank = prefix ? (row.key === prefix ? 0 : 1)
+        : row.text === qNorm ? 0
+        : row.code.length === 3 && (row.text.endsWith(' ' + qNorm) || (qNorm === 'diabeet' && row.text.endsWith('suhkurtobi'))) ? 1
+        : row.text.startsWith(qNorm + ' ') ? 2 : row.code.length === 3 ? 3 : 4;
+      groups[rank].push(row);
+    }
+    return groups.flat();
+  }
+  function rhkPanel(q, full, limit = 30) {
+    q = q.trim();
+    const source = `<a href="${RHK_SOURCE}" target="_blank" rel="noopener noreferrer">TEHIK · ${RHK_VERSION} ↗</a>`;
+    const title = `<div class="rhk-title"><h2>RHK-10</h2>${source}</div>`;
+    if (!rhkQuery(q)) {
+      return title + '<p>Otsi ülal koodi või diagnoosi nimetuse järgi. Punkti võib ära jätta.</p>' +
+        '<div class="examples">' + ['E11.9', 'astma', 'krooniline neeruhaigus'].map((s) => `<button class="chip" data-q="${s}">${s}</button>`).join('') + '</div>';
+    }
+    const matches = rhkMatches(q);
+    if (!matches.length) return full ? title + '<p>RHK-10 vastet ei leitud. Proovi koodi algust või osa nimetusest.</p>' : '';
+    const n = matches.length;
+    const shown = Math.min(n, full ? limit : 3);
+    const rows = matches.slice(0, shown).map(({ code, name }) =>
+      `<li><b>${esc(code)}</b><span>${hl(name, state.hl)}</span><button class="btn" aria-label="Kopeeri kood ${esc(code)}" data-copy="${esc(code)}">Kopeeri</button></li>`).join('');
+    const more = full ? `<button class="btn" data-act="rhk-more" data-limit="${shown + 30}">Näita veel ${Math.min(n - shown, 30)}</button>`
+      : `<button class="btn" data-filter="rhk">Kõik RHK-10 vasted (${n})</button>`;
+    return title + `<ul>${rows}</ul>` + (shown < n ? more : '');
+  }
+  function fillRhk() {
+    const box = $('#rhk');
+    if (!box) return;
+    const full = state.filter === 'rhk';
+    const q = state.q.trim();
+    const show = () => {
+      if (!box.isConnected) return;
+      box.innerHTML = rhkPanel(q, full);
+      box.hidden = !box.innerHTML;
+    };
+    if (rhkIndex || !rhkQuery(q)) { show(); return; }
+    box.innerHTML = '<p class="small">Laadin RHK-10 loendit…</p>';
+    loadRhk().then(show).catch(() => {
+      if (!box.isConnected) return;
+      box.innerHTML = `<p>RHK-10 loendit ei saanud laadida. <button class="btn" data-act="rhk-retry">Proovi uuesti</button> <a href="${RHK_SOURCE}" target="_blank" rel="noopener noreferrer">Ava TEHIKu loend ↗</a></p>`;
+    });
+  }
+
   function render() {
     const r = el.results;
     const q = state.q.trim();
@@ -818,6 +892,13 @@
       r.innerHTML = `<div class="summary"><span>${esc(srcName(it.src) || '')}</span><button class="btn" data-act="home">← ${esc(tabName(state.tab))}</button></div><div class="list">${row(it)}</div>`;
       return;
     }
+    const rhkBox = '<section class="section rhk" id="rhk" aria-live="polite"></section>';
+    if (state.filter === 'rhk') {
+      r.innerHTML = '<div class="summary"><button class="btn" data-act="all">← Kõik kategooriad</button></div>' + rhkBox + pinHtml();
+      fillRhk();
+      return;
+    }
+    const showRhk = !state.fund && state.filter === 'all' && (/^[a-z]\d\d/i.test(q) || /[a-z]{3}/.test(norm(q)));
     if (!q && !state.fund && state.filter === 'all') {
       // Otsingut ega kategooriat enam pole: tagasi avatud kirje juurde, kui see on alles.
       if (state.pin != null) { clearSearch(); return; }
@@ -860,6 +941,7 @@
     }
     const yCard = q && !state.fund && (state.filter === 'all' || state.filter === 'v') ? birthYearCard(norm(q).split(' ')) : '';
     html += yCard;
+    if (showRhk) html += rhkBox;
     if (matches?.outside) {
       const x = matches.outside;
       html += `<div class="hidden-note">Täpne vaste väljaspool filtrit <button class="btn" data-focus="${x._id}">${esc(x.c)} · ${esc(x.n)}</button></div>`;
@@ -879,7 +961,8 @@
     if (!total && (planned || yCard || matches?.outside)) {
       // Sünniaasta või täpne kood on vastus.
     } else if (!total) {
-      html += `<p class="empty">Midagi ei leitud. Proovi lühemat sõna või koodi algust.</p>`;
+      html += showRhk ? '<p class="empty">Muudes kategooriates vasteid ei leitud.</p>'
+        : '<p class="empty">Midagi ei leitud. Proovi lühemat sõna või koodi algust.</p>';
       if (q && (state.fund || state.filter !== 'all')) html += '<button class="btn solid" data-act="all">Otsi kõigist kategooriatest</button>';
     } else {
       html += '<div class="list">';
@@ -896,9 +979,10 @@
       html += '</div>';
       if (total > shown.length) html += `<button class="btn more" data-act="more">Näita veel ${cutAt(state.limit + 60, total) - shown.length}</button>`;
     }
-    if (q) html += notFoundHtml(!total && !planned && !yCard && !matches?.outside);
+    if (q) html += notFoundHtml(!total && !planned && !yCard && !matches?.outside && !showRhk);
     html += pinHtml();
     r.innerHTML = html;
+    if (showRhk) fillRhk();
   }
 
   // opt.pin: kirje on tulemuste all „Avatud“ plokis; avamise olek on state.pinOpen.
@@ -1855,7 +1939,7 @@
       const t = tj.find((x) => x.k === key);
       return t ? `<button class="task" data-focus="${t._id}">${esc(t.sn || t.n)}</button>` : '';
     }).join('') : '';
-    const shortcuts = tasks ? section('Sagedased tööülesanded', `<div class="tasks">${tasks}</div>`) : '';
+    const shortcuts = tasks ? section('Sagedased tööülesanded', `<div class="tasks">${tasks}<button class="task" data-filter="rhk">RHK-10 otsing</button></div>`) : '';
     const status = '<div class="status" id="status"></div>';
     el.results.innerHTML = '<section id="favorites" class="section" aria-labelledby="fav-title"></section>'
       + (compact
@@ -1933,6 +2017,7 @@
     const nU = (d.muutused || []).filter((x) => !x.tyhi).length;
     const CH = {
       all: cat(['all', 'Kõik', null]),
+      rhk: cat(['rhk', 'RHK-10', null]),
       s: cat(['s', 'Teenused', state.pa ? d.meta.countsPa || c.s : c.s]),
       fund: funds.map(fund).join(''),
       q: c.q ? `<button class="chip kschip" data-filter="q" aria-pressed="${pressed('q')}">Kvaliteedisüsteem<span class="n">${c.q - 1}</span></button>` : '',
@@ -1947,14 +2032,14 @@
       k: cat(['k', 'Lingid', c.k]),
       pa: `<label class="chip pa-toggle" title="Väljas: kõik teenused, ka operatsioonid ja haiglateenused"><input type="checkbox" id="pa" ${state.pa ? 'checked' : ''}> Ainult perearstiabi</label>`,
     };
-    const keys = TAB_CHIPS[state.tab] || ['all', 's', 'fund', 'q', 'v', 'j', 'g', 'u', 'b', 'a', 'm', 'l', 'k', 'pa'];
+    const keys = TAB_CHIPS[state.tab] || ['all', 'rhk', 's', 'fund', 'q', 'v', 'j', 'g', 'u', 'b', 'a', 'm', 'l', 'k', 'pa'];
     // Vanemast vahemälust avatud HTML-is näitame uuenduse saabumiseni tavalist filtririda.
     if (!el.toggle) {
       el.chips.innerHTML = keys.map((k) => CH[k] || '').join('');
       return;
     }
     const small = !!mobile?.matches;
-    el.q.placeholder = small ? 'Otsi nime või koodi…' : el.searchHint;
+    el.q.placeholder = state.filter === 'rhk' ? 'RHK-10 kood või diagnoos…' : small ? 'Otsi nime või koodi…' : el.searchHint;
     const showScope = small && keys.includes('pa');
     const scopeFocused = document.activeElement?.id === 'pa';
     $('#scope').innerHTML = showScope ? CH.pa : '';
@@ -2209,6 +2294,14 @@
       const t = e.target.closest('[data-fav],[data-tab],[data-copy],[data-open],[data-fund],[data-filter],[data-q],[data-focus],[data-goto],[data-act],[data-labs-all],[data-ms-all],[data-uall]');
       if (!t || !state.data) return;
       if (t.hasAttribute('data-fav')) { toggleFavorite(t); return; }
+      if (t.dataset.act === 'rhk-retry') { fillRhk(); return; }
+      if (t.dataset.act === 'rhk-more') {
+        const box = $('#rhk');
+        const before = box.querySelectorAll('li').length;
+        box.innerHTML = rhkPanel(state.q, true, Number(t.dataset.limit));
+        box.querySelectorAll('li button')[before]?.focus({ preventScroll: true });
+        return;
+      }
       if (t.dataset.act === 'fav-more') {
         showAllFavorites = !showAllFavorites;
         renderFavorites();
@@ -2241,7 +2334,9 @@
       if (t.dataset.filter) {
         if (t.dataset.filter === state.filter && !state.fund && state.focus == null) return;
         const nf = t.dataset.filter;
-        leaveContext(); state.filter = nf; state.fund = null; state.open.clear(); state.limit = baseLimit(60); renderChips(); route(); return;
+        leaveContext(); state.filter = nf; state.fund = null; state.open.clear(); state.limit = baseLimit(60); renderChips(); route();
+        if (nf === 'rhk') { window.scrollTo(0, 0); if (!state.q) el.q.focus(); }
+        return;
       }
       if (t.dataset.q) { setQuery(t.dataset.q); return; }
       if (t.dataset.focus) { state.focus = +t.dataset.focus; state.pin = null; state.pinFrom = null; route(); window.scrollTo(0, 0); return; }

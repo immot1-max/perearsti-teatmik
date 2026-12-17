@@ -18,11 +18,11 @@ def extract(page):
         cells = [" ".join(cell.text_content().split()) for cell in row.xpath("./td")]
         if len(cells) != 3:
             continue
-        code, name, parent = cells
+        code, name, _ = cells
         # Peatükid ja vahemikud ei ole diagnoosikoodid.
         if "-" in code or "–" in code:
             continue
-        if not re.fullmatch(r"[A-Z]\d\d(?:\.[0-9A-Za-z]+)?", code):
+        if not re.fullmatch(r"[A-Z]\d\d(?:\.\d{1,2})?", code):
             raise ValueError(f"Tundmatu koodivorm {code!r}")
         if not name or code in entries:
             raise ValueError(f"Puuduv nimetus või korduv kood {code!r}")
@@ -33,7 +33,7 @@ def extract(page):
 def validate(entries):
     required = {"A00", "E11.9", "I10", "N18.3", "Z22.7", "Z99.9", "Y91.9"}
     retired = {"A90", "A91", "A98.6", "C94.5", "I89.2", "N18.0", "N18.8", "Z22.5", "Z83.8"}
-    if len(entries) < 36000 or required - entries.keys() or retired & entries.keys():
+    if len(entries) != 37205 or required - entries.keys() or retired & entries.keys():
         raise ValueError(f"Kontrolli versiooni ja terviklikkust. Kirjeid {len(entries)}, "
                          f"puuduvad {required - entries.keys()}, aegunud {retired & entries.keys()}")
 

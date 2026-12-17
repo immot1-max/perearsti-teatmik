@@ -638,3 +638,21 @@ details.mkall > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; 
   .ek-panel { padding: 8px; }
   .ek-body > .btn { justify-self: stretch; }
 }
+
+/* RHK-10 otsingu vasted */
+.rhk { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.rhk-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rhk-title h2 { margin: 0; }
+.rhk-title a { font-size: .85rem; }
+.rhk ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.rhk li { display: grid; grid-template-columns: 7ch minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rhk li b { font-family: var(--font-mono); color: var(--accent); }
+.rhk li span { overflow-wrap: anywhere; }
+.rhk li .btn { min-height: 36px; }
+@media (max-width: 640px) {
+  .rhk { padding: 12px; }
+  .rhk li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .rhk li span { grid-column: 1 / -1; }
+  .rhk li .btn { grid-column: 2; grid-row: 1; min-height: 40px; }
+  .tasks [data-filter="rhk"] { grid-column: 1 / -1; }
+}
