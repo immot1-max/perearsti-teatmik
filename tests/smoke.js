@@ -95,6 +95,11 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     const a = await boot({ mobile: true });
     const get = (s) => a.w.document.querySelector(s);
     const tap = (s) => a.click(get(s));
+    const returnHome = async (selector) => {
+      const restored = new Promise((resolve) => a.w.addEventListener('popstate', resolve, { once: true }));
+      tap(selector);
+      await Promise.race([restored, sleep(1000)]);
+    };
     const closed = () => get('#chips').hidden && get('#filters-toggle').getAttribute('aria-expanded') === 'false';
     check('telefonis on filtrid suletud ja perearstiabi lüliti nähtaval',
       closed() && !get('.filter-bar').hidden && !!get('#scope #pa') && !get('#chips #pa'));
@@ -103,12 +108,15 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
       !!get('.topics details:not([open])') && !!get('details #status .src') && a.res().querySelectorAll('.urow').length <= 4);
     tap('.task');
     check('telefonis avaneb töövõimetuslehe kaart', a.param('k') === 'j:tvl');
-    tap('[data-act="home"]');
+    // Avalehele naasmine kasutab history.back(). Oota, kuni popstate on vaate taastanud.
+    await returnHome('[data-act="home"]');
+    check('avalehe ajalugu on taastatud enne uut otsingut', !a.param('k') && !!get('.tasks'));
     tap('#filters-toggle');
     check('filtrid avanevad', !get('#chips').hidden && get('#filters-toggle').getAttribute('aria-expanded') === 'true');
     get('#chips').dispatchEvent(new a.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('Esc sulgeb filtrid ja taastab fookuse', closed() && a.w.document.activeElement === get('#filters-toggle'));
     await a.type('IGRA');
+    check('otsing on aktiivne enne filtri valikut', get('#q').value === 'IGRA' && a.rows() > 0);
     tap('#filters-toggle');
     tap('#chips [data-filter="b"]');
     check('filtri nimi jääb nähtavale', closed() && !get('#active-filter').hidden && /SYNLAB/.test(get('#active-filter').textContent) && a.rows() > 0);
@@ -118,11 +126,11 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     a.resize(true);
     tap('#active-filter');
     check('filtri eemaldamine säilitab otsingu', closed() && get('#active-filter').hidden && get('#q').value === 'IGRA' && a.rows() > 0);
-    tap('#clear');
+    await returnHome('#clear');
     tap('#filters-toggle');
     tap('#chips [data-fund="f37"]');
     check('telefonis kuvatakse valitud fond', closed() && /Uuringufond/.test(get('#active-filter').textContent));
-    tap('#active-filter');
+    await returnHome('#active-filter');
     a.resize(false);
     check('laiema avalehe teemad on avatud', !get('.tasks') && !!get('.tgroups') && !get('.topic'));
     a.resize(true);

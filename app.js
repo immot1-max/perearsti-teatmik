@@ -1779,6 +1779,7 @@
       return;
     }
     const small = !!mobile?.matches;
+    el.q.placeholder = small ? 'Otsi nime või koodi…' : el.searchHint;
     const showScope = small && keys.includes('pa');
     const scopeFocused = document.activeElement?.id === 'pa';
     $('#scope').innerHTML = showScope ? CH.pa : '';
@@ -1973,6 +1974,7 @@
   function bind() {
     el.q = $('#q'); el.results = $('#results'); el.chips = $('#chips'); el.tabs = $('#tabs');
     if (el.tabs) { el.tabs.addEventListener('scroll', tabsFade, { passive: true }); window.addEventListener('resize', tabsFade); }
+    el.searchHint = el.q.placeholder;
     el.toggle = $('#filters-toggle');
     el.toggle?.addEventListener('click', () => setFiltersOpen(el.chips.hidden));
     $('.filters').addEventListener('keydown', (e) => {
