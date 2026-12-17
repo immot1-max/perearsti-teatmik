@@ -523,6 +523,7 @@
       const syn = (it.syn || []).map(norm).filter(Boolean);
       // Vormistamise kaart kasutab tekstis ka lühendatud kuju „haigus- ja hooldusleht“.
       if (it.t === 'j' && it.k === 'tvl') ctx += ' haigusleht hooldusleht';
+      if (it.t === 'j' && it.k === 'ekons') ctx += ' ekons e konsultatsioon kontrollnimekiri kontrollnimekirjad saatekirja põhi saatekiri';
       if (it.t === 'b' && it.ab) {
         syn.push(norm(it.ab));
         const core = it.ab.replace(/^[A-Za-z,]+-/, '');
@@ -715,6 +716,7 @@
       if (toks.length > 1 && e.syn.includes(qn)) score += 200;
       if (exact) score += 600;
       if (e.it.t === 'j' && question) score += 45;
+      if (e.it.t === 'j' && e.it.k === 'ekons' && /\b(?:ekons\w*|e konsult\w*)\b/.test(qn) && missed === -1) score += 180;
       if (nurseLeave && e.it.t === 'j' && e.it.k === 'tvl') score += 60;
       if (e.it.t === 's' && via && toks.length > 1 && !exact) score -= 32;
       const hit = { e, score: score + e.boost, via, missing: toks[missed] };
@@ -978,7 +980,7 @@
   function fundText(row) {
     const a = row.from.join(', '), b = row.to.join(', ');
     if (a && b) return a + ' → ' + b;
-    return a ? 'Fondist välja · ' + a : 'Lisandub fondi · ' + b;
+    return a ? 'Fondist välja · ' + a : 'Fondi lisamine · ' + b;
   }
 
   // Tulevikuandmed ei osale kehtiva hinna ega fondi määramisel.
@@ -1266,6 +1268,111 @@
       : `<a class="badge srcb" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a>`)).join(' ');
   }
 
+  // Põhja lühikesed väljad on täitmise abiks. Kehtiva lisa täpne sõnastus
+  // ja tingimuslikud nõuded tulevad ehitajast, mitte neist näidetest.
+  const EK_FIELDS = {
+    19: ['Uroloog', 'Urineerimiskaebused ja varasemad protseduurid', 'Probleemiga seotud uriinileiud, PSA dünaamika või ultraheli'],
+    20: ['Endokrinoloog', 'Endokriinhaiguse kulg ja raviskeem', 'Diabeedi või kilpnäärmehaigusega seotud uuringute dünaamika'],
+    21: ['Pulmonoloog', 'Hingamisteede sümptomid ja senine ravi', 'Kopsude piltdiagnostika ja asjakohased analüüsid'],
+    22: ['Reumatoloog', 'Liigeste ja muude elundite leid', 'Põletikunäitajad ja pildiuuringud vastavalt kaebustele'],
+    23: ['Kõrva-nina-kurguarst', 'Kaebuse asukoht, kestus ja läbivaatuse leid', 'Varasemad erialased uuringud ja ravitulemus'],
+    27: ['Lastearst', 'Sünni-, arengu- ja pereanamnees', 'Kaalu ja pikkuse dünaamika, kasvukõver'],
+    28: ['Neuroloog', 'Neuroloogiliste sümptomite kulg ja leid', 'Varasem käsitlus ja neuroloogilised uuringud'],
+    29: ['Hematoloog', 'Verepildi muutused ajas', 'Hemogramm ja probleemi täpsustavad uuringud'],
+    31: ['Kardioloog', 'Vererõhk, pulss, auskultatsioon, pikkus, kaal ja KMI', 'EKG salvestis, südameuuringud ja analüüsid koos kuupäevadega'],
+    32: ['Gastroenteroloog', 'Seedetraktikaebused ja tervist mõjutavad harjumused', 'Asjakohased laborileiud, endoskoopia ja ultraheli vastused'],
+    33: ['Ortopeed', 'Valu, liikumispiirang ja varasemad operatsioonid', 'Pildiuuringute kuupäevad, kirjeldused ja kättesaadavus'],
+    34: ['Onkoloog', 'Kasvajakahtluse alus ja pereanamnees', 'Diagnoosi täpsustavad leiud ja uuringute viited'],
+    35: ['Allergoloog', 'Reaktsiooni kirjeldus ja võimalik vallandaja', 'Pereanamnees, vaktsineerimine ja varasemad uuringud'],
+    36: ['Nefroloog', 'Neerufunktsiooni muutus ajas', 'Kreatiniin, eGFR ja uriinileiud kuupäevadega'],
+    37: ['Psühhiaat', 'Psüühiline seisund, sümptomid ja toimetulek', 'Varasem psühhiaatriline abi ning ravivastus'],
+    38: ['Sisearst', 'Haiguskulu ja kaasuvate haiguste seosed', 'Ravimite annused ja teadaolevad allergiad'],
+    40: ['Günekoloog', 'Varasemad seotud ravijuhud ja epikriisid', 'Günekoloogiliste uuringute vastused'],
+    42: ['Dermatoveneroloog', 'Nahalööbe algus, paiknemine, ulatus ja välimus', 'Ülevaate- ja lähifotode kuupäev ning viide pildipangale'],
+    43: ['Taastusarst', 'Funktsioonihäire ja seni saavutatud tulemus', 'Taastusravi eesmärk ja oodatav muutus'],
+    44: ['Valuravi', 'Valu põhjus, kestus ja mõju igapäevaelule', 'Proovitud ravi, lõpetamise põhjused ja kõrvaltoimed'],
+    45: ['Veresoontekirurg', 'Veresoontega seotud kaebused ja lokaalne leid', 'Varasemad veresoonte uuringud ja sekkumised'],
+    47: ['Lastepsühhiaat', 'Areng, pereanamnees, sümptomid ja toimetulek', 'Varasem abi, kaasatud spetsialistid ja nõusolek'],
+    50: ['Androloog', 'Probleemi senine käsitlus', 'Asjakohased androloogilised uuringud ning analüüside dünaamika'],
+    52: ['Infektsionist', 'Haiguskulg ja elundkondade leid', 'Vaktsineerimisandmed ning nakkusuuringute vastused'],
+    53: ['Üldkirurg', 'Kirurgiline probleem ja lokaalne leid', 'Senised uuringud ja eriarstide hinnangud'],
+    54: ['Meditsiinigeneetik', 'Tunnused ja nende areng', 'Perekondlik esinemine ja varasemad geneetilised uuringud'],
+    55: ['Lastekirurg', 'Lapse kaebuste kestus ja objektiivne leid', 'Varasemad uuringud ning rakendatud ravi'],
+    56: ['Neurokirurg', 'Neuroloogiline leid, funktsioon ja uuringute viited', 'Varasemad eriarstide otsused ning valmisolek kirurgiliseks raviks'],
+    57: ['Suu-', 'Suu-, näo- või lõualuupiirkonna leid', 'Seotud uuringud ja senine ravi'],
+    58: ['Oftalmoloog', 'Lapse nägemiskaebus ja silmade leid', 'Varasemad silmauuringud ning ravi tulemus'],
+    59: ['Plastika-', 'Funktsioonihäire, muutused ja lokaalne leid', 'Senine raviplaan ja koostöövalmidus'],
+    60: ['Ortodond', 'Hambumus, suu tervis ja koostöövalmidus', 'Panoraamülesvõtte, fotode ning nõusoleku andmed'],
+    61: ['Erialadevaheline', 'Senine erialane käsitlus ja ravietapp', 'Teise eriala arvamust vajav otsus'],
+    63: ['Silmaarst', 'Nägemiskaebused ja kummagi silma leid', 'Varasemad mõõtmised, uuringud ja silmaravi'],
+    65: ['Töötervishoiu', 'Töökoht, ülesanded ning ohutegurid', 'Kaebuste ajaline seos tööga ja töövälised mõjutajad'],
+    66: ['Pea- ja kaela', 'Pea- ja kaelapiirkonna leiu muutus ajas', 'Hingamine ja immuunsust mõjutavad tegurid'],
+    67: ['Radioloog', 'Radioloogile suunatud kliiniline küsimus ja varasemad pildid', 'Uuringu ohutust mõjutavad asjaolud ja kontrastaineallergiad'],
+    68: ['Endoprotees', 'Liiges, valu, liikumisvõime ja varasem ravi', 'Pildiuuringute viited ja operatsioonieelne hindamine'],
+    69: ['Õendusabi', 'Õendusabi vajadus ja praegune seisund', 'Varasemad õendustegevused ja vajaduse korral fotod'],
+  };
+
+  function ekTable(it) {
+    return it?.k === 'ekons' && it.tab?.find((tb) => tb.read?.some((r) => Array.isArray(r[2]) && /^Lisa \d+$/.test(r[2][0])));
+  }
+
+  function ekChoice(rows) {
+    // „kardioloog e-konsultatsioon“ avab kohe vastava eriala. Mitme vastega ei oletata.
+    const words = norm(state.q).split(' ').filter((w) => w.length >= 5 && !/^(?:konsult|ekons|saate|suuna|kontroll)/.test(w));
+    const matches = rows.filter(([name]) => words.some((word) => variants(word).some((v) =>
+      norm(name.split(' e-konsultatsioon')[0]).split(' ').some((part) => part.startsWith(v)))));
+    return matches.length === 1 ? rows.indexOf(matches[0]) : -1;
+  }
+
+  function ekPanel(tb) {
+    const chosen = ekChoice(tb.read);
+    return `<section class="ek-panel">
+      <label><strong>E-konsultatsiooni kontrollnimekiri</strong>
+        <select class="ek-select" aria-label="Vali e-konsultatsiooni eriala">
+          <option value="">Vali eriala…</option>
+          ${tb.read.map(([name], i) => `<option value="${i}"${chosen === i ? ' selected' : ''}>${esc(name.replace(' e-konsultatsioon', ''))}</option>`).join('')}
+        </select>
+      </label>
+      <div class="ek-body">${ekBody(tb, chosen)}</div>
+    </section>`;
+  }
+
+  function ekBody(tb, index) {
+    const row = tb.read[index];
+    if (!row) return '';
+    const [name, sender, [label, url]] = row;
+    const source = state.data.meta.sources?.metoodika;
+    const stale = source && (source.kuni && source.kuni < todayIso() || source.tulevased?.some((x) => x.alates <= todayIso()));
+    const extracted = tb.checklists?.[url];
+    const parts = !stale && extracted?.conditions?.length && extracted?.fields?.length ? extracted : null;
+    const fields = EK_FIELDS[label.replace('Lisa ', '')];
+    const prompts = fields && name.startsWith(fields[0]) ? fields.slice(1) : [];
+    const template = name + '\n\n' + [
+      'Konsultatsiooni eesmärk ja küsimus', 'Kaebused, kestus ja anamnees', 'Objektiivne leid',
+      ...prompts, 'Kaasuvad haigused ja allergiad', 'Senine ravi, toime ning ravimid koos annustega',
+      'Muud asjakohased uuringud, kuupäevad ja lisad'].join(':\n') + ':';
+    const tasks = ['Kontrollisin näidustust, võimalikke välistusi ja suunaja õigust.'];
+    if (parts) tasks.push(...parts.fields);
+    else tasks.push('Kontrollisin kehtivast lisast anamneesi ja läbivaatuse nõudeid.', ...prompts,
+      'Kontrollisin nõutud uuringuid, nende tähtaegu ja lisasid algallikast.');
+    const sourceDate = checkedDate();
+    let h = `<p class="ek-source">Suunaja · ${esc(sender)} · <a href="${esc(url)}" target="_blank" rel="noopener">Metoodika ${esc(label.toLowerCase())} (PDF) ↗</a></p>
+      <p class="small">${sourceDate ? 'Õigusaktide viimase kontrolli kuupäev ' + fmtDate(sourceDate) : 'Täieliku kontrolli kuupäev puudub'}.</p>`;
+    if (parts) {
+      h += `<details class="ek-conditions" open><summary>Näidustused ja suunamise tingimused</summary>
+        ${parts.conditions.map((s) => `<p>${esc(s)}</p>`).join('')}</details>
+        <p class="small">Automaatne väljavõte lisast. Kontrolli PDF-ist tingimusi, tabeleid ja joonealuseid märkusi. Märgi ainult selle juhtumi puhul asjakohased punktid.</p>`;
+    } else {
+      h += `<p class="note">${stale ? 'Metoodika redaktsioon võib olla aegunud.' : 'Selles andmeversioonis puudub lisa täpne väljavõte.'} Allpool on abistav meelespea. Kontrolli näidustusi, välistusi ja saatekirja nõudeid kehtivast metoodikast.</p>`;
+    }
+    h += `<div class="ek-heading"><strong>Saatekirja kontroll</strong><button type="button" class="btn" data-act="ek-reset">Tühjenda valikud</button></div>
+      <div class="ek-list">${tasks.map((s) => `<label><input type="checkbox" autocomplete="off"><span>${esc(s)}</span></label>`).join('')}</div>
+      <p class="small">Märkeruute ei salvestata. Täida põhi terviseinfosüsteemis ja kohanda välju vastavalt lisa nõuetele. Ära sisesta siia patsiendiandmeid.</p>
+      <details class="ek-preview"><summary>Vaata saatekirja põhja</summary><pre>${esc(template)}</pre></details>
+      <button type="button" class="btn solid" data-act="ek-copy">Kopeeri saatekirja põhi</button>`;
+    return h;
+  }
+
   function detail(it) {
     const d = state.data;
     const re = state.hl;
@@ -1459,6 +1566,8 @@
         if (f.alates <= d.meta.date) continue;
         h += `<p class="note"><b>Alates ${fmtDate(f.alates)}:</b> ${hl(f.s, re)} ${chips(f.a)}</p>`;
       }
+      const ek = ekTable(it);
+      if (ek) h += ekPanel(ek);
       let th = '';
       for (const tb of it.tab || []) {
         let t1 = '';
@@ -1476,8 +1585,8 @@
         if (tb.markus) t1 += `<p class="small">${hl(tb.markus, re).replace(/\n/g, '<br>')}</p>`;
         if (tb.legend && tb.legend.length) t1 += `<p class="small">${tb.legend.map((x) => hl(x, re)).join('; ')}</p>`;
         if (tb.a && tb.a.length) t1 += `<div class="srcs">${chips(tb.a)}</div>`;
-        if (tb.kinni) {
-          const open = re && hlTest(re).test(t1.replace(/<[^>]+>/g, ' '));
+        if (tb.kinni || tb === ek) {
+          const open = tb !== ek && re && hlTest(re).test(t1.replace(/<[^>]+>/g, ' '));
           th += `<details class="tblbox"${open ? ' open' : ''}><summary>${esc(tb.n)}</summary>${t1}</details>`;
         } else {
           th += `<h4>${esc(tb.n)}</h4>${t1}`;
@@ -1569,6 +1678,7 @@
         <p>Kui avad kirje (nt „Hüpertooniatõbi“ avalehelt või „Diabeet II“ kvaliteedisüsteemi loetelust) ja otsid seejärel koodi või valid kategooria, tulevad vasted kõigist kategooriatest üles ja avatud kirje jääb lahtisena nende alla, nii et selle koode saab järjest edasi klõpsata. „Peida“ teeb selle üherealiseks, „Sulge“ eemaldab. Otsingu tühjendamine (× või Esc) viib tagasi sinna, kus kirje oli avatud, nupp „←“ avalehele või vahelehele, kust kirje avati.</p>
         <p>Telefonis avab nupp „Filtrid“ kategooriad ja fondid. Filtri nime kõrval olev × eemaldab valiku ja jätab otsingusõnad alles.</p>
         <p>Kirje tärn lisab selle avalehele „Minu lemmikud“. Uusim valik on eespool. Uuesti vajutades eemaldad lemmiku. Lemmikud on nähtavad selle brauseriprofiili kasutajatele ja kaovad saidi andmete kustutamisel.</p>
+        <p>Teenuse kaardil on tulevased fondi-, nime- ja hinnamuudatused koos kuupäeva ja viitega. E-konsultatsiooni kaardil vali eriala ja kopeeri tühi saatekirja põhi. Märkeruudud kehtivad ainult avatud vaates.</p>
         <p>Laborianalüüsi saab otsida SYNLABi nime või lühendiga (nt „IGRA“, „HCV“). Vastes on Tervisekassa kood ja see, kas analüüs kuulub perearsti fondi. Koodi avades on näha kõik selle koodi alla kuuluvad SYNLABi analüüsid.</p>
         <p>Sünniaasta otsing (nt „1966“) näitab, millise rinna-, emakakaela- või soolevähi sõeluuringu sihtrühma inimene sel aastal kuulub. Sünniaastad tulevad terviseportaalist ja neid kontrollitakse kord kuus.</p>
         <p>„Mis muutus“ avalehel näitab iga jälgitava seaduse ja määruse viimase aasta jooksul jõustunud ja juba avaldatud tulevasi redaktsioone: uued ja kadunud koodid, hinnamuutused, fondide koodid ning muutunud sätete varasem ja uus sõnastus (muutunud sõnad on esile tõstetud).</p>
@@ -1899,12 +2009,17 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  async function copy(text, message = `Kood ${text} kopeeritud`) {
+  async function copy(text, message = `Kood ${text} kopeeritud`, preview) {
     try { await navigator.clipboard.writeText(text); toast(message); }
     catch (e) {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { toast(document.execCommand('copy') ? message : 'Kopeerimine ei õnnestunud'); } catch (e2) { toast(text); }
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { /* näita käsitsi kopeerimise võimalust */ }
       ta.remove();
+      if (!ok && preview) {
+        preview.open = true;
+        toast('Automaatne kopeerimine ei õnnestunud. Kopeeri tekst avatud põhjast.');
+      } else toast(ok ? message : 'Kopeerida ei saanud. ' + text);
     }
   }
 
@@ -2068,7 +2183,14 @@
       if (e.key === 'Escape') clearSearch();
       if (e.key === 'Enter' && mobile?.matches && !e.isComposing) el.q.blur();
     });
-    document.addEventListener('change', (e) => { if (e.target && e.target.id === 'pa') setPa(e.target.checked); });
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'pa') setPa(e.target.checked);
+      if (e.target.matches('.ek-select')) {
+        const panel = e.target.closest('.ek-panel');
+        const tb = ekTable(state.teemaByKey.ekons);
+        $('.ek-body', panel).innerHTML = tb && e.target.value !== '' ? ekBody(tb, Number(e.target.value)) : '';
+      }
+    });
     $('#clear').addEventListener('click', () => { clearSearch(); el.q.focus(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === '/' && document.activeElement !== el.q) { e.preventDefault(); el.q.focus(); el.q.select(); }
@@ -2149,6 +2271,16 @@
       }
       if (t.dataset.act === 'pin-toggle') { state.pinOpen = !state.pinOpen; rerenderPin(); return; }
       if (t.dataset.act === 'unpin') { state.pin = null; state.pinFrom = null; state.pinOpen = false; state.limit = Math.max(state.limit, 60); route(); return; }
+      if (t.dataset.act === 'ek-reset') {
+        t.closest('.ek-panel').querySelectorAll('input[type="checkbox"]').forEach((box) => { box.checked = false; });
+        return;
+      }
+      if (t.dataset.act === 'ek-copy') {
+        const preview = $('.ek-preview', t.closest('.ek-panel'));
+        const template = $('pre', preview).textContent;
+        copy(template, 'Saatekirja põhi kopeeritud', preview);
+        return;
+      }
       if (t.dataset.act === 'feedback-copy') {
         const key = t.dataset.topic;
         const template = 'Perearsti teatmiku tagasiside\n' + (key ? 'Teemakaart ' + key + '\nParandus ja viide\n' : 'Soovisin leida\n');
