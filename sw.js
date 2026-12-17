@@ -2,7 +2,7 @@
    Kest: võrgust (uusim versioon), võrguta või aeglase võrgu korral vahemälust.
    Andmed: vahemälust; app.js kontrollib version.json kaudu uut versiooni.
    Uue versiooni aktiveerimisel laaditakse avatud aknad automaatselt uuesti. */
-const SHELL = 'teatmik-shell-v41';
+const SHELL = 'teatmik-shell-v42';
 const NET_TIMEOUT = 3500;
 const DATA = 'teatmik-data-v1';
 const ASSETS = ['./', 'index.html', 'app.js', 'style.css', 'fonts.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -37,13 +37,18 @@ self.addEventListener('activate', (e) => {
     const keep = [SHELL, DATA];
     let hadOld = false;
     for (const k of await caches.keys()) {
-      if (!keep.includes(k)) { await caches.delete(k); if (k.startsWith('teatmik-shell')) hadOld = true; }
+      if (/^teatmik-(shell|data)-v\d+$/.test(k) && !keep.includes(k)) { await caches.delete(k); if (k.startsWith('teatmik-shell')) hadOld = true; }
     }
     await self.clients.claim();
     if (hadOld) {
       // Ei oota navigeerimise lõppu: aktiveerimine peab enne lõppema, muidu jääks navigeerimise päring ootama.
       const wins = await self.clients.matchAll({ type: 'window' });
-      for (const w of wins) w.navigate(w.url).catch(() => {});
+      for (const w of wins) {
+        const url = new URL(w.url);
+        if (!url.href.startsWith(self.registration.scope)) continue;
+        url.searchParams.delete('q');
+        w.navigate(url.href).catch(() => {});
+      }
     }
   })());
 });
@@ -86,10 +91,13 @@ async function networkFirst(name, req) {
   // Rakenduse avamine on alati sama index.html, olgu aadressis otsing (?q=), vaheleht (?tab=) või kirje võti (?k=):
   // vahemälus hoitakse seda ühe võtme all, mitte iga aadressi kohta eraldi koopiana. Uues aknas avatud pilt või muu
   // fail on samuti navigeerimine, kuid jääb oma aadressi alla.
-  const page = req.mode === 'navigate' && /\/(index\.html)?$/.test(new URL(req.url).pathname);
+  const url = new URL(req.url);
+  const page = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
+  // Ära saada vana otsingulingi teksti uuesti võrku ega talleta seda vastuse URL-is.
+  if (page && url.searchParams.has('q')) url.searchParams.delete('q');
   try {
     const r = await Promise.race([
-      fetch(req, { cache: 'no-cache' }),
+      fetch(page ? url.href : req, { cache: 'no-cache', referrerPolicy: 'no-referrer' }),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), NET_TIMEOUT)),
     ]);
     if (r && r.ok) { c.put(page ? './' : req, r.clone()); return r; }

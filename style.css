@@ -282,6 +282,8 @@ main .wrap { padding-block: 14px 32px; display: grid; gap: 18px; }
   width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; cursor: pointer; border-radius: 8px;
 }
 .row > a.head { text-decoration: none; color: inherit; }
+.head .excerpt { grid-column: 1 / -1; line-height: 1.45; color: var(--ink); font-size: .88rem; }
+#privacy { color: var(--muted); font-size: .77rem; line-height: 1.25; }
 .head .name { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .head .price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; text-align: right; }
 .head .price small { font-family: var(--font-ui); color: var(--muted); font-weight: 400; }

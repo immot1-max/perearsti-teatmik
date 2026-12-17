@@ -11,7 +11,7 @@ const abs = (u) => new URL(typeof u === 'string' ? u : u.url, BASE + 'sw.js').hr
 function makeEnv({ online = true } = {}) {
   const stores = new Map();
   const handlers = {};
-  const net = { online, served: [] };
+  const net = { online, served: [], windows: [] };
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name);
@@ -38,7 +38,7 @@ function makeEnv({ online = true } = {}) {
       net.served.push(u);
       return new Response('net:' + u.replace(BASE, ''));
     },
-    self: { addEventListener: (n, f) => { handlers[n] = f; }, skipWaiting() {}, clients: { claim: async () => {}, matchAll: async () => [] } },
+    self: { registration: { scope: BASE }, addEventListener: (n, f) => { handlers[n] = f; }, skipWaiting() {}, clients: { claim: async () => {}, matchAll: async () => net.windows } },
   };
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
@@ -58,18 +58,28 @@ function makeEnv({ online = true } = {}) {
   const shell = e.shell();
   check('paigaldamine: kest ja andmefail vahemälus', e.keys(shell).includes('app.js') && e.keys('teatmik-data-v1').includes('data/data.json'));
   const n0 = e.keys(shell).length;
+  const nav = [];
+  for (const url of [BASE + '?q=salajane&tab=rj', 'https://example.org/muu/']) {
+    e.net.windows.push({ url, navigate: async (target) => nav.push(target) });
+  }
+  for (const name of ['teatmik-shell-v1', 'teatmik-data-v0', 'teine-rakendus', 'teatmik-muu']) e.stores.set(name, new Map());
+  await e.run('activate', {});
+  check('aktiveerimine eemaldab ainult teatmiku vanad versioonid', e.stores.has('teine-rakendus') && e.stores.has('teatmik-muu') &&
+    !e.stores.has('teatmik-shell-v1') && !e.stores.has('teatmik-data-v0') && e.stores.has(shell) && e.stores.has('teatmik-data-v1'));
+  check('uuesti avatakse ainult oma vaade ilma otsisõnata', nav.length === 1 && nav[0] === BASE + '?tab=rj');
 
   check('lehe avamine võrgus tuleb võrgust', (await e.get('./?k=j:puue&tab=noud', 'navigate')).startsWith('net:'));
   await e.get('./?q=holter', 'navigate');
   await e.get('index.html?q=ekg', 'navigate');
   check('eri aadressidega avamised ei lisa vahemällu koopiaid', e.keys(shell).length === n0, `kirjeid ${e.keys(shell).length}, enne ${n0}`);
 
+  check('vana otsingulink ei saada otsisõna uuesti võrku', e.net.served.every((url) => !new URL(url).searchParams.has('q')));
   await e.get('lisad/pilt.png', 'navigate');
   check('uues aknas avatud pilt jääb oma aadressi alla', e.keys(shell).includes('lisad/pilt.png') && e.keys(shell).length === n0 + 1);
 
   e.net.online = false;
   const offPage = await e.get('./?k=s:6417', 'navigate');
-  check('võrguta: leht tuleb vahemälust (viimati võrgust saadud koopia)', offPage === 'net:index.html?q=ekg', offPage);
+  check('võrguta: leht tuleb vahemälust (viimati võrgust saadud koopia)', offPage === 'net:index.html', offPage);
   check('võrguta: pilt tuleb vahemälust', (await e.get('lisad/pilt.png')) === 'net:lisad/pilt.png');
   check('võrguta: app.js tuleb vahemälust', (await e.get('app.js')).includes('app.js'));
   check('võrguta: andmefail tuleb vahemälust', (await e.get('data/data.json')) === 'net:data/data.json');
