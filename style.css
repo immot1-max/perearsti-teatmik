@@ -365,6 +365,36 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .qbtn.abiv { border-left: 4px solid var(--c-abiv); }
 .qbtn.sate { border-left: 4px solid var(--c-sate); }
 .qbtn.ks { border-left: 4px solid var(--c-ks); }
+
+/* Tärn on avamisnupu kõrval eraldi klaviatuuri ja puutega kasutatav nupp. */
+.star-card, .row.has-star { position: relative; min-width: 0; }
+.star-card { display: grid; grid-template-columns: minmax(0, 1fr); }
+.star-card > .qbtn, .star-card > .srow, .row.has-star > .head {
+  padding-right: 46px; min-height: 46px; overflow-wrap: anywhere;
+}
+.fav-star {
+  position: absolute; top: 1px; right: 1px; width: 44px; height: 44px;
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.fav-star svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linejoin: round; }
+.fav-star[aria-pressed="true"] { color: var(--warn-ink); }
+.fav-star[aria-pressed="true"] svg { fill: #f3ba35; stroke-width: 1.4; }
+.fav-star:focus-visible { outline-offset: -3px; }
+@media (hover: hover) {
+  .fav-star:hover { background: var(--warn-bg); color: var(--warn-ink); }
+  .fav-open:hover { border-color: var(--accent); }
+}
+.fav-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fav-heading h2 { margin: 0; }
+#fav-list { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr)); }
+.fav-open { align-content: center; gap: 2px; min-height: 64px; }
+.fav-open small { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .row.has-star > .head { grid-template-columns: minmax(0, 1fr); }
+  .row.has-star .price { text-align: left; }
+  .row.has-star .head > span:empty { display: none; }
+}
 .chip.kschip { border-color: var(--c-ks); color: var(--c-ks); }
 .chip.kschip[aria-pressed="true"] { background: var(--c-ks); color: var(--surface); }
 button.code { border: 0; cursor: pointer; }

@@ -6,6 +6,12 @@ Avalehe kohal on vahelehed: „Avaleht“ (kõik), „Rahastus“ (fondid, peara
 
 **Rakendus:** https://immot1-max.github.io/perearsti-teatmik/
 
+## Minu lemmikud
+
+Tärn lisab kirje avalehe algusse või eemaldab selle sealt. Tärn on teenuste, analüüside, teemakaartide, ravijuhendite, kvaliteedisüsteemi jaotiste, sõeluuringute, sätete, abivahendite ja meditsiiniseadmete juures. Esmalt kuvatakse kuni kuus viimati lisatud lemmikut. Nupp „Näita kõiki“ avab ülejäänud.
+
+Valikud salvestatakse selles brauseriprofiilis (`localStorage`, võti `teatmik-favorites-v1`). Sama profiili teised kasutajad näevad neid samuti. Seadmete vahel sünkroonimist ei ole. Kui salvestamine on blokeeritud, töötab valik kuni lehe uuesti laadimiseni. Salvestatakse kirje tunnus, analüüsi puhul ka proovimaterjal. Andmeuuenduse järel võetakse nimetus ja hind uuest andmefailist. Puuduva tunnusega kirjet ei asendata teisega.
+
 ## Mis seal on
 
 | Allikas | Mida sealt võetakse |
