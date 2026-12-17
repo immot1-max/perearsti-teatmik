@@ -19,12 +19,13 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>Perearsti teatmik <span>· koodid, fondid, nõuded</span></h1><span class="brand-r"><button class="install-btn" id="install" hidden>Paigalda</button><span class="net" id="net">võrgus</span></span></div>
+    <div class="brand"><h1>Perearsti teatmik <span>· koodid, fondid, nõuded</span></h1><span class="brand-r"><span id="checked"></span><button class="install-btn" id="install" hidden>Paigalda</button><span class="net" id="net">võrgus</span></span></div>
     <div class="install-help" id="install-help" hidden></div>
     <div class="search">
       <input id="q" type="search" placeholder="Otsi: holter, 6417, IGRA, 1966, õe retsept, hambaravi…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Otsing" autofocus>
       <button class="clear" id="clear" aria-label="Tühjenda otsing" title="Tühjenda (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">Tühjenda</span></button>
     </div>
+    <div class="note" role="status" id="freshness" hidden></div>
   </div>
 </header>
 <div class="filters"><div class="wrap"><nav class="tabs" id="tabs" aria-label="Vahelehed"></nav><nav class="chips" id="chips" aria-label="Kategooriad"></nav></div></div>

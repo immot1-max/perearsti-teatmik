@@ -21,13 +21,19 @@ process.on('unhandledRejection', (e) => unhandled.push(String((e && e.message) |
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Käivitab rakenduse. files: aadress → vastuse tekst (null = võrguviga); võti "data/data.json?" on päring koos ?v=… osaga. */
-async function boot({ search = '', files = {}, storage = {} } = {}) {
+async function boot({ search = '', files = {}, storage = {}, clock } = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push('jsdom: ' + e.message));
   vc.on('error', (...a) => errors.push('console.error: ' + a.map((x) => String((x && x.message) || x)).join(' ')));
   const dom = new JSDOM(HTML, { url: 'http://localhost/' + search, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
+  if (clock) {
+    w.Date = class extends Date {
+      constructor(...args) { super(...(args.length ? args : [clock.now])); }
+      static now() { return clock.now; }
+    };
+  }
   for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
   const requests = [];
   w.fetch = async (url) => {
@@ -38,7 +44,7 @@ async function boot({ search = '', files = {}, storage = {} } = {}) {
     if (body === undefined) body = files[key];
     if (body === undefined) body = key === 'data/data.json' ? DATA_RAW : key === 'data/version.json' ? VERSION_RAW : null;
     if (body === null) throw new Error('võrguta: ' + u);
-    return { ok: true, json: async () => JSON.parse(body) };
+    return { ok: true, json: async () => JSON.parse(body), clone() { return this; } };
   };
   w.scrollTo = () => {};
   w.Element.prototype.scrollIntoView = function () {};
@@ -205,7 +211,7 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     fresh.items.unshift({ t: 'k', id: 'test-uus-link', n: 'Testlink (nihutab kõigi kirjete indeksit)', u: 'https://example.org/', d: '' });
     fresh.meta.fingerprint = 'uus';
     const target = itemsOf('j')[3][0];
-    const a = await boot({ search: '?k=' + encodeURIComponent('j:' + target.k), files: { 'data/version.json': JSON.stringify({ built: 'x', fingerprint: 'uus', checked: '2099-01-01' }), 'data/data.json?': JSON.stringify(fresh) } });
+    const a = await boot({ search: '?k=' + encodeURIComponent('j:' + target.k), files: { 'data/version.json': JSON.stringify({ built: DATA.meta.built, fingerprint: 'uus', checked: DATA.meta.date }), 'data/data.json?': JSON.stringify(fresh) } });
     await sleep(150);
     const loaded = a.requests.some((u) => u.startsWith('data/data.json?'));
     check('andmete uuenemisel jääb sama kirje avatuks', loaded && a.res().textContent.includes(target.n) && a.res().querySelector('[data-act="home"]') != null && a.param('k') === 'j:' + target.k && !a.errors.length, `uus andmefail laaditud: ${loaded}${noErr(a)}`);
@@ -219,11 +225,11 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     bad.meta.fingerprint = 'vana';
     const good = JSON.parse(DATA_RAW);
     good.meta.fingerprint = 'uus';
-    const a = await boot({ files: { 'data/data.json': JSON.stringify(bad), 'data/version.json': JSON.stringify({ built: 'x', fingerprint: 'uus' }), 'data/data.json?': JSON.stringify(good) } });
+    const a = await boot({ files: { 'data/data.json': JSON.stringify(bad), 'data/version.json': JSON.stringify({ built: DATA.meta.built, fingerprint: 'uus' }), 'data/data.json?': JSON.stringify(good) } });
     await sleep(200);
     check('vigane vahemälu + uuem versioon olemas: rakendus taastub ise', a.sections() > 0 && !/tekkis viga/.test(a.res().textContent));
     a.close();
-    const b = await boot({ files: { 'data/data.json': JSON.stringify(bad), 'data/version.json': JSON.stringify({ built: 'x', fingerprint: 'vana' }) } });
+    const b = await boot({ files: { 'data/data.json': JSON.stringify(bad), 'data/version.json': JSON.stringify({ built: DATA.meta.built, fingerprint: 'vana' }) } });
     check('vigane andmefail, uuemat ei ole: veateade ja nupp „Laadi uuesti“', /tekkis viga/.test(b.res().textContent) && !!b.res().querySelector('button[data-act="reload"]'));
     b.close();
     const c = await boot({ files: { 'data/version.json': null } });
@@ -231,24 +237,69 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     c.close();
   }
 
-  // ---------- 9. kontrolli kuupäev ja vananemise hoiatus
+  // ---------- 9. Versioon, Eesti kuupäev ja üldine hoiatus kõigis vaadetes
   {
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const daysAgo = (n) => iso(new Date(Date.now() - n * 86400000));
+    const clock = { now: Date.parse('2026-12-31T21:59:00Z') };
     const old = JSON.parse(DATA_RAW);
-    old.meta.date = daysAgo(120);
-    const oldRaw = JSON.stringify(old);
-    const ver = (checked) => JSON.stringify(Object.assign({ built: old.meta.built, fingerprint: old.meta.fingerprint }, checked ? { checked } : {}));
-    const stale = await boot({ files: { 'data/data.json': oldRaw, 'data/version.json': ver(daysAgo(60)) } });
-    check('kontrollist üle 45 päeva: avalehel hoiatus ja staatuses märge', !!stale.res().querySelector('#stale') && /vananenud/.test(stale.res().querySelector('#status').textContent) && !stale.errors.length, noErr(stale));
+    Object.assign(old.meta, { date: '2026-12-01', built: '2026-12-01T04:00:00Z', fingerprint: 'v1', rtWarn: [] });
+    for (const src of Object.values(old.meta.sources)) Object.assign(src, { kuni: null, tulevased: [] });
+    const data = JSON.stringify(old);
+    const version = (date, fp = 'v1') => JSON.stringify({
+      built: fp === 'v1' ? old.meta.built : '2026-12-31T04:00:00Z', fingerprint: fp, checked: date,
+    });
+    const start = (ver, extra = {}) => boot({ clock, ...extra, files: {
+      'data/data.json': data, 'data/version.json': ver, ...extra.files,
+    } });
+    const note = (a) => a.w.document.querySelector('#freshness');
+    const header = (a) => a.w.document.querySelector('#checked').textContent;
+    const stale = await start(version('2026-12-23'));
+    check('8 päeva vana kontroll annab hoiatuse', !note(stale).hidden && /7 päeva/.test(note(stale).textContent));
     stale.close();
-    const ok = await boot({ files: { 'data/data.json': oldRaw, 'data/version.json': ver(daysAgo(2)) } });
-    const st = ok.res().querySelector('#status').textContent;
-    check('andmed vanad, kuid kontroll värske: hoiatust ei ole, staatuses mõlemad kuupäevad', !ok.res().querySelector('#stale') && /Andmed viimati muutusid/.test(st) && /Viimati kontrollitud/.test(st) && !/vananenud/.test(st) && !ok.errors.length, noErr(ok));
+    const ok = await start(version('2026-12-24'));
+    const info = ok.res().querySelector('#status').textContent;
+    check('7 päeva on lubatud, andmete ja kontrolli kuupäevad on eraldi', note(ok).hidden &&
+      /Andmed viimati muutusid/.test(info) && /Viimati kontrollitud/.test(info) && header(ok).includes('24.12.2026'));
+    const saved = ok.w.localStorage.getItem('teatmik-checked-v2');
     ok.close();
-    const off = await boot({ files: { 'data/data.json': oldRaw, 'data/version.json': null }, storage: { 'teatmik-checked': daysAgo(3) } });
-    check('võrguta: kehtib seadmes meelde jäetud kontrolli kuupäev', !off.res().querySelector('#stale') && !off.errors.length, noErr(off));
+    const off = await start(null, { storage: { 'teatmik-checked-v2': saved } });
+    check('sama versiooni kontrolliaeg säilib võrguta', note(off).hidden && header(off).includes('24.12.2026'));
     off.close();
+    const other = await start(null, { storage: { 'teatmik-checked-v2': JSON.stringify({ fingerprint: 'v2', date: '2026-12-31' }), 'teatmik-checked': '2026-12-31' } });
+    check('teise versiooni või tunnuseta kuupäev ei varja hoiatust', !note(other).hidden && header(other).includes('01.12.2026'));
+    other.close();
+
+    const fresh = JSON.parse(data);
+    Object.assign(fresh.meta, { fingerprint: 'v2', built: '2026-12-31T04:00:00Z', date: '2026-12-31' });
+    for (const body of [null, data, '{', JSON.stringify({ ...fresh, meta: { ...fresh.meta, built: old.meta.built } })]) {
+      const bad = await start(version('2026-12-31', 'v2'), { files: { 'data/data.json?': body } });
+      check('katkine või sobimatu allalaadimine ei kinnita uut versiooni', bad.sections() > 0 &&
+        !note(bad).hidden && header(bad).includes('01.12.2026') && !bad.w.localStorage.getItem('teatmik-checked-v2'));
+      bad.close();
+    }
+    const updated = await start(version('2026-12-31', 'v2'), { files: { 'data/data.json?': JSON.stringify(fresh) } });
+    check('sobiv fail kinnitatakse pärast kuvamist', note(updated).hidden && header(updated).includes('31.12.2026') &&
+      JSON.parse(updated.w.localStorage.getItem('teatmik-checked-v2'))?.fingerprint === 'v2' && !updated.errors.length);
+    updated.close();
+
+    old.meta.sources.metoodika.tulevased = [{ id: 'test', alates: '2027-01-01' }];
+    const topic = old.items.find((x) => x.t === 'j');
+    topic.tul = [{ alates: '2027-01-01', s: 'Aastavahetuse testteade', a: [] }];
+    const a = await start(version('2026-12-31'), { search: '?k=j:' + topic.k, files: { 'data/data.json': JSON.stringify(old) } });
+    check('enne südaööd pole hoiatust', note(a).hidden && a.res().textContent.includes('Aastavahetuse testteade'));
+    clock.now += 60000;
+    a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));
+    await sleep(60);
+    check('Eesti südaööl ilmub hoiatus ka avatud teemakaardile ja teade säilib',
+      !note(a).hidden && note(a).textContent.includes('jõustumis') && a.res().textContent.includes('Aastavahetuse testteade') &&
+      a.requests.filter((u) => u === 'data/version.json').length === 2 && !a.errors.length, noErr(a));
+    a.close();
+    old.meta.sources.metoodika.tulevased = [];
+    old.meta.sources.metoodika.kuni = '2026-12-31';
+    const expired = await start(null, { search: '?q=6417', files: { 'data/data.json': JSON.stringify(old) }, storage: {
+      'teatmik-checked-v2': JSON.stringify({ fingerprint: 'v1', date: '2026-12-31' }),
+    } });
+    check('aegunud akt ka ilma järgmise redaktsioonita annab otsingus võrguta hoiatuse', !note(expired).hidden && note(expired).textContent.includes('jõustumis'));
+    expired.close();
   }
 
   if (unhandled.length) { console.log('VIGA käsitlemata vead: ' + unhandled.slice(0, 3).join(' | ')); fail++; }

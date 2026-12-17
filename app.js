@@ -8,8 +8,10 @@
   const fmtEur = (v) => (v == null ? '' : eur.format(v));
   const fmtNum = (v) => (v == null ? '' : v.toLocaleString('et-EE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const fmtDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
-  // Tänane kuupäev seadme kohaliku aja järgi (toISOString annaks UTC kuupäeva, mis Eestis vahetub 2–3 tundi hiljem).
-  const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Jõustumispäev algab Eesti aja järgi ka reisil või muu ajavööndiga seadmes.
+  const tallinn = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Tallinn' });
+  const todayIso = () => tallinn.format(new Date());
+  const currentYear = () => Number(todayIso().slice(0, 4));
   const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9%.]+/g, ' ').replace(/(^|\s)\.+|\.+(\s|$)/g, ' ').trim();
 
@@ -127,7 +129,7 @@
   }
   // ------------------------------------------------------------ sõeluuringud
   const soelItems = () => (state.data ? state.data.items.filter((x) => x.t === 'v') : []);
-  const soelYear = () => Math.max(0, ...soelItems().map((v) => v.aasta || 0)) || new Date().getFullYear();
+  const soelYear = () => Math.max(0, ...soelItems().map((v) => v.aasta || 0)) || currentYear();
   const ageRange = (v) => (v.vanus ? `${v.vanus[0]}–${v.vanus[1]} a` : '');
   const intText = (v) => (typeof v.int === 'number' ? `iga ${v.int} a` : '');
   // Sünniaasta otsingus: millise sõeluuringu sihtrühma inimene sel aastal kuulub.
@@ -152,8 +154,8 @@
       }
     }
     const none = hits ? '' : `<p class="yl-none">${year}. aastal ei kuulu ühegi sünniaasta põhise vähi sõeluuringu sihtrühma.</p>`;
-    const stale = new Date().getFullYear() > year ? `<p class="note">Terviseportaalis on veel ${year}. aasta sihtrühmad.</p>` : '';
-    return `<div class="ycard"><div class="yh"><b>Sünniaasta ${y}</b> · ${year}. aastal saab ${age}-aastaseks</div>${none}${lines.join('')}${stale}</div>`;
+    const stale = currentYear() > year ? `<p class="note">Allpool on ${year}. aasta andmed. Kontrolli tänavust sihtrühma Terviseportaalist.</p>` : '';
+    return `<div class="ycard">${stale}<div class="yh"><b>Sünniaasta ${y}</b> · ${year}. aastal saab ${age}-aastaseks</div>${none}${lines.join('')}</div>`;
   }
 
   const AB_LABEL = {
@@ -202,54 +204,103 @@
     }
   }
 
-  let lastCheck = 0;
+  const CHECK_KEY = 'teatmik-checked-v2';
+  const STALE_DAYS = 7;
+  const RECHECK_MS = 6 * 3600 * 1000;
+  let lastCheck = 0, checking = false, pendingUpdate = false;
+  let displayedDay = todayIso();
+
+  function checkedDate() {
+    const m = state.data.meta;
+    // Osalise kontrolli korral ei tõenda ehitamise kuupäev kõigi aktide kontrolli.
+    let date = m.rtWarn?.length ? '' : m.date;
+    const c = state.checked;
+    if (c && c.fingerprint === m.fingerprint && c.date > date) date = c.date;
+    return date;
+  }
+
+  function acceptCheck(c) {
+    if (!c || !c.fingerprint || c.fingerprint !== state.data.meta.fingerprint ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(c.date) || c.date > todayIso() ||
+        c.date < state.data.meta.date || c.date < checkedDate()) return false;
+    state.checked = c;
+    return true;
+  }
+
   async function checkUpdate() {
-    if (!navigator.onLine || !state.data) return;
+    if (checking || !navigator.onLine || !state.data?.meta) return;
+    checking = true;
     lastCheck = Date.now();
     try {
-      const v = await (await fetch('data/version.json', { cache: 'no-store' })).json();
-      if (v.checked && /^\d{4}-\d{2}-\d{2}$/.test(v.checked)) {
-        state.checked = v.checked;
-        try { localStorage.setItem('teatmik-checked', v.checked); } catch (e) { /* ignoreeri */ }
-        renderStatus(); renderStale();
+      const manifest = await fetch('data/version.json', { cache: 'no-store' });
+      if (!manifest.ok) return;
+      const v = await manifest.json();
+      if (!v.fingerprint || !v.built) return;
+      if (v.fingerprint !== state.data.meta.fingerprint || v.built !== state.data.meta.built) {
+        pendingUpdate = true;
+        const response = await fetch('data/data.json?v=' + encodeURIComponent(v.built) + '&verify=1', { cache: 'no-store' });
+        if (!response.ok) return;
+        const fresh = await (window.caches ? response.clone() : response).json();
+        if (fresh?.meta?.fingerprint !== v.fingerprint || fresh.meta.built !== v.built ||
+            fresh.meta.built < state.data.meta.built) return;
+        // Ebaõnnestunud kuvamise järel jäta kasutajale eelmine töötav vaade.
+        const previous = { ...state };
+        if (!tryRender(fresh)) {
+          Object.assign(state, previous);
+          renderChips();
+          render();
+          return;
+        }
+        // Alles kontrollitud ja kuvatud fail asendab seadmes võrguühenduseta koopiat.
+        try {
+          if (window.caches) await (await caches.open('teatmik-data-v1')).put('data/data.json', response);
+        } catch (e) { /* võrgus kasutatav ka siis, kui salvestusruumi napib */ }
+        toast('Andmed uuendati (seis ' + fmtDate(fresh.meta.date) + ')');
       }
-      if (v.fingerprint && v.fingerprint !== state.data.meta.fingerprint) {
-        const fresh = await (await fetch('data/data.json?v=' + encodeURIComponent(v.built), { cache: 'no-store' })).json();
-        if (tryRender(fresh)) toast('Andmed uuendati (seis ' + fmtDate(fresh.meta.date) + ')');
+      pendingUpdate = false;
+      if (acceptCheck({ fingerprint: v.fingerprint, date: v.checked })) {
+        try { localStorage.setItem(CHECK_KEY, JSON.stringify(state.checked)); } catch (e) { /* ignoreeri */ }
       }
-    } catch (e) { /* võrguta: kasutame olemasolevat */ }
+    } catch (e) { /* võrguvea korral jäävad senine versioon ja selle kontrolliaeg */ }
+    finally {
+      checking = false;
+      renderStatus();
+    }
   }
-  // Kaua lahti olnud (nt telefonis taustal seisnud) rakendus kontrollib esiplaanile tulles uuendusi, kuid mitte sagedamini kui 6 tunni järel.
-  const RECHECK_MS = 6 * 3600 * 1000;
+
   function recheckIfStale() {
-    if (document.visibilityState !== 'visible' || !state.data || Date.now() - lastCheck < RECHECK_MS) return;
+    if (document.visibilityState !== 'visible' || !state.data) return;
+    const changedDay = todayIso() !== displayedDay;
+    if (changedDay && state.idx.length) {
+      displayedDay = todayIso();
+      render();
+      renderStatus();
+    }
+    const retry = pendingUpdate || overdueSources().length || !checkedDate();
+    if (!changedDay && Date.now() - lastCheck < (retry ? 15 * 60000 : RECHECK_MS)) return;
     checkUpdate();
     try { if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); } catch (e) { /* ignoreeri */ }
   }
 
-  // Viimane teadaolev kontrolli kuupäev: version.json (võrgus), seadmes meelde jäetud väärtus või andmefaili ehituse kuupäev.
-  // Andmefaili kuupäev muutub ainult siis, kui andmed muutusid; version.json-i kuupäev uueneb iga õnnestunud kontrolliga.
-  const STALE_DAYS = 45;
-  function checkedDate() {
-    let c = (state.data && state.data.meta.date) || '';
-    if (state.checked && state.checked > c) c = state.checked;
-    try { const s = localStorage.getItem('teatmik-checked'); if (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && s > c) c = s; } catch (e) { /* ignoreeri */ }
-    return c;
+  function overdueSources() {
+    const today = todayIso();
+    return Object.values(state.data.meta.sources || {}).filter((s) =>
+      (s.kuni && s.kuni < today) || s.tulevased?.some((f) => f.alates <= today));
   }
-  function staleDays() {
-    const c = checkedDate();
-    if (!c) return 0;
-    const [y, m, d] = c.split('-').map(Number);
-    return Math.floor((Date.now() - new Date(y, m - 1, d).getTime()) / 86400000);
-  }
-  const staleNote = () => (staleDays() > STALE_DAYS
-    ? `<p class="note" id="stale"><b>Andmeid ei ole üle ${STALE_DAYS} päeva kontrollitud</b> (viimati ${fmtDate(checkedDate())}). Hinnad ja sätted võivad olla vahepeal muutunud: ava leht võrgus või kontrolli olulist Riigi Teatajast.</p>`
-    : '');
-  function renderStale() {
-    const old = $('#stale');
-    if (!old) return;
-    const h = staleNote();
-    if (h) old.outerHTML = h; else old.remove();
+
+  function freshnessWarning() {
+    const due = overdueSources();
+    const date = checkedDate();
+    if (due.length) {
+      const first = due[0].lyh || due[0].nimi || 'Õigusakt';
+      return first + (due.length > 1 ? ' ja veel ' + (due.length - 1) + ' akti' : '') +
+        ' – jõustumiskuupäev on käes, andmed võivad olla aegunud. Kontrolli Riigi Teatajast.';
+    }
+    if (pendingUpdate) return 'Uus versioon on saadaval, kuid laadimine ei õnnestunud. Kuvatud on varasemad andmed.';
+    if (!date) return 'Osa õigusakte jäi kontrollimata. Kontrolli kehtivat teksti Riigi Teatajast.';
+    if (Date.parse(todayIso()) - Date.parse(date) > STALE_DAYS * 86400000)
+      return 'Andmeid ei ole üle ' + STALE_DAYS + ' päeva kontrollitud. Hinnad ja sätted võivad olla muutunud.';
+    return '';
   }
 
   // Kirje püsiv võti. Massiivi indeks (_id) kehtib ainult ühe andmefaili piires: andmete uuenemisel võib see nihkuda.
@@ -268,6 +319,8 @@
   function setData(data) {
     const prevKeys = state.data && state.data !== data ? state.keys : null;
     state.data = data;
+    state.checked = null;
+    try { acceptCheck(JSON.parse(localStorage.getItem(CHECK_KEY))); } catch (e) { /* pole salvestatud */ }
     // Muudatuste kirjed (data.muutused) on rakenduses tavalised kirjed liigiga 'u'.
     if (!data._uAdded) {
       for (const m of data.muutused || []) if (!m.tyhi) data.items.push(Object.assign({ t: 'u' }, m));
@@ -396,7 +449,7 @@
       state.focus = move(state.focus); state.pin = move(state.pin); state.lastOpen = move(state.lastOpen);
       if (state.pin == null) { state.pinFrom = null; state.pinOpen = false; }
       state.open = new Set([...state.open].map(move).filter((x) => x != null));
-      state.msAll.clear(); state.uAll.clear();
+      state.msAll = new Set(); state.uAll = new Set();
     }
     if (state.pendingKey != null) {
       // Otselink (?k=…): avab kirje täisvaates, kui selline kirje on olemas.
@@ -540,6 +593,7 @@
 
   // ------------------------------------------------------------ vaated
   // Muudatused: tulevased jõustumise järjekorras, siis jõustunud uuemad eespool.
+  const dueChange = (x) => x.tul && x.alates <= displayedDay;
   const uOrder = (a, b) => (b.it.tul - a.it.tul) || (a.it.tul ? a.it.alates.localeCompare(b.it.alates) : b.it.alates.localeCompare(a.it.alates));
   function notFoundHtml(q, empty) {
     return `<div class="notfound${empty ? ' strong' : ''}"><span>${empty ? 'Kas otsisid midagi, mida teatmikus pole?' : 'Ei leidnud, mida otsisid?'}</span>`
@@ -549,7 +603,7 @@
   // Kategooria- ja fondivaade (ilma otsinguta) näitab kirjeid rühmade kaupa.
   const isGrouped = (hasQ) => !hasQ && !!(state.fund || ['a', 'l', 'q', 'b', 's', 'm', 'j', 'u', 'g'].includes(state.filter));
   function groupKey(it) {
-    if (it.t === 'u') return it.tul ? 'Tulekul: avaldatud, veel jõustumata' : 'Jõustunud viimase aasta jooksul';
+    if (it.t === 'u') return dueChange(it) ? 'Jõustumiskuupäev saabunud, kontrolli algallikat' : it.tul ? 'Tulekul: avaldatud, veel jõustumata' : 'Jõustunud viimase aasta jooksul';
     if (it.t === 'j') return it.g;
     if (it.t === 'g') return it.ext ? RJ_EXT_TITLE : it.liik === 'ravijuhend' ? 'Ravijuhendid (RJNK kinnitatud)' : 'Käsitlusjuhendid';
     if (it.t === 'm') return 'Tervisekassa meditsiiniseadmed';
@@ -694,8 +748,8 @@
       head = `<span class="name">${hl(it.n, re)}</span><span></span>
         <span class="meta"><span class="badge teema">${esc(it.g || 'teema')}</span>${it.al && it.al > todayIso() ? `<span class="badge warn">jõustub ${fmtDate(it.al)}</span>` : ''}<span>${(it.r || []).length} punkti</span>${(it.e || []).length ? `<span class="badge warn">${it.e.length} erinevus${it.e.length > 1 ? 't' : ''} allikates</span>` : ''}${changed ? '<span class="badge warn">allikas muutunud</span>' : ''}${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
     } else if (it.t === 'u') {
-      head = `<span class="name">${hl(it.n, re)}</span><span class="price"><small>${it.tul ? 'jõustub ' : ''}${fmtDate(it.alates)}</small></span>
-        <span class="meta">${it.tul ? '<span class="badge warn">tulekul</span>' : '<span class="badge muutus">jõustunud</span>'}<span>${esc(uSummary(it))}</span>${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
+      head = `<span class="name">${hl(it.n, re)}</span><span class="price"><small>${it.tul && !dueChange(it) ? 'jõustub ' : ''}${fmtDate(it.alates)}</small></span>
+        <span class="meta">${dueChange(it) ? '<span class="badge warn">kontrolli algallikat</span>' : it.tul ? '<span class="badge warn">tulekul</span>' : '<span class="badge muutus">jõustunud</span>'}<span>${esc(uSummary(it))}</span>${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
     } else if (it.t === 'g') {
       const nl = (it.lisad || []).length;
       head = `<span class="name">${hl(it.n, re)}</span><span class="price"><small>${esc(it.kood || (it.versioon ? 'v' + it.versioon.split(' ')[0] : ''))}</small></span>
@@ -781,7 +835,7 @@
     const reT = hlTest(re);
     const codeBtn = (c) => `<button class="code" data-q="${esc(c)}" title="Ava kood">${esc(c)}</button>`;
     const nameOf = (c, fb) => esc((state.byCode[c] || {}).n || fb || '');
-    let h = `<p class="small">${esc(it.n)}: <a href="${esc(it.eu)}" target="_blank" rel="noopener">eelmine redaktsioon (${fmtDate(it.ealates)})</a> → <a href="${esc(it.u)}" target="_blank" rel="noopener">${it.tul ? 'uus redaktsioon, jõustub' : 'redaktsioon'} ${fmtDate(it.alates)}</a>.</p>`;
+    let h = `<p class="small">${esc(it.n)}: <a href="${esc(it.eu)}" target="_blank" rel="noopener">eelmine redaktsioon (${fmtDate(it.ealates)})</a> → <a href="${esc(it.u)}" target="_blank" rel="noopener">${it.tul && !dueChange(it) ? 'uus redaktsioon, jõustub' : 'redaktsioon'} ${fmtDate(it.alates)}</a>.</p>`;
     if (it.tyhi) h += '<p class="small">Redaktsioonide võrdlusel sisulist muutust ei leitud (nt ainult vormistus või viited).</p>';
     const k = it.kood || {};
     const pct = (a, b) => (a ? (b - a) / a * 100 : null);
@@ -1148,9 +1202,11 @@
       let h = '';
       const rel = (it.seotud || []).map((k) => state.teemaByKey[k]).filter(Boolean);
       if (rel.length) h += `<div class="seotud"><span>Vaata ka</span>${rel.map((x) => `<button class="badge teema ${tgCls(x.g)}" data-focus="${x._id}">${esc(x.sn)}</button>`).join('')}</div>`;
-      if (it.al && it.al > todayIso()) h += `<p class="note"><b>Jõustub ${fmtDate(it.al)}.</b> Viited on avaldatud, veel jõustumata redaktsioonidele; jõustumise päevast viitab teatmik kehtivale tekstile.</p>`;
+      if (it.al && it.al > d.meta.date && it.al <= todayIso()) h += `<p class="note">Jõustumiskuupäev ${fmtDate(it.al)} on käes. Kontrolli viiteid algallikast.</p>`;
+      if (it.al && it.al > todayIso()) h += `<p class="note"><b>Jõustub ${fmtDate(it.al)}.</b> Viited on avaldatud, veel jõustumata redaktsioonidele.</p>`;
       for (const f of it.tul || []) {
-        if (f.alates <= todayIso()) continue;
+        // Jõustumispäeval peab teade püsima, kuni uue redaktsiooniga andmed on kohal.
+        if (f.alates <= d.meta.date) continue;
         h += `<p class="note"><b>Alates ${fmtDate(f.alates)}:</b> ${hl(f.s, re)} ${chips(f.a)}</p>`;
       }
       let th = '';
@@ -1206,7 +1262,7 @@
         if (qq) h += `<div><dt>Kvaliteedisüsteem</dt><dd><button class="badge ks" data-focus="${qq._id}">${esc(qq.n)}</button>${ksValue(qq) ? ` <span class="inh">${esc(ksValue(qq))}</span>` : ''}</dd></div>`;
       }
       h += '</dl>';
-      if (it.sy && new Date().getFullYear() > it.aasta) h += `<p class="note">Terviseportaalis on veel ${it.aasta}. aasta sihtrühmad. Uue aasta sünniaastad tulevad siia automaatselt, kui terviseportaal need avaldab.</p>`;
+      if (it.sy && currentYear() > it.aasta) h += `<p class="note">Teatmikus on veel ${it.aasta}. aasta sihtrühmad. Uue aasta sünniaastad tulevad siia automaatselt, kui terviseportaal need avaldab.</p>`;
       if (it.erinevus) h += `<p class="note">${esc(it.erinevus)}</p>`;
       if ((it.codes || []).length) {
         h += '<h4>Koodid</h4><div class="tbl"><table><tr><td>Kood</td><td>Tegevus</td><td>Piirhind</td></tr>' + it.codes.map(([c, role]) => {
@@ -1269,14 +1325,11 @@
         <p>Vaheleht „Ravijuhendid“ sisaldab kõigi ravijuhend.ee kinnitatud ravijuhendite ja käsitlusjuhendite otselinke koos koodi, kuupäevade, lisade ja patsiendijuhendiga. Mõne juhendi sageli vajalik lisa (nt KNH progresseerumise tabel, antibiootikumide valik ja annused, osteoporoosi, ATH ja 2. tüüpi diabeedi algoritm) on kirjes kohe pildina näha; kõrgvererõhktõve juures on Medicumi majasisesed riskitabelid. Lisaks on seal valitud tegevusjuhendid, mida ravijuhend.ee-s ei ole (nt „Lähisuhtevägivalla käsitlus perearstiabis“, justdigi.ee), koos lisade piltide ja lühikokkuvõttega. Lisasid kontrollitakse kord kuus ja pilt uueneb, kui allikas muutub.</p>
         <p>Linnuke „Ainult perearstiabi“ peidab teenused, mis ei kuulu perearsti fondidesse, kvaliteedisüsteemi ega perearstiabi peatükki (nt operatsioonid). Täpse koodi otsing näitab koodi alati.</p>
         <p>Rakendus töötab pärast esimest avamist ka võrguta. Telefonis lisa see avakuvale: iPhone'is Safari jagamismenüü → „Lisa avakuvale“, Androidis Chrome'i menüü → „Installi rakendus“.</p>
-        <p>Andmed tulevad Riigi Teataja avalikust liidesest ja neid kontrollitakse automaatselt kaks korda nädalas. Õiguslikult kehtib alati Riigi Teatajas avaldatud tekst.</p>
+        <p>Andmed tulevad Riigi Teataja avalikust liidesest ja neid kontrollitakse automaatselt iga päev. Õiguslikult kehtib alati Riigi Teatajas avaldatud tekst.</p>
         <p id="install-slot"></p>
       </section>`;
   function renderHome() {
     renderHomeBody();
-    // Hoiatus, kui andmeid pole ammu kontrollitud (kontroll ei käi või seade on olnud kaua võrguta).
-    const sn = staleNote();
-    if (sn) el.results.insertAdjacentHTML('afterbegin', sn);
   }
   function renderHomeBody() {
     const d = state.data;
@@ -1328,7 +1381,7 @@
       const uPast = list.filter((x) => !x.tul).sort((a, b) => b.alates.localeCompare(a.alates));
       const uShow = [...uFut, ...uPast.slice(0, 4)];
       return sec(title, `<p class="hint">${esc(hint)}</p><div class="ulist">`
-        + uShow.map((x) => `<button class="urow${x.tul ? ' fut' : ''}" data-focus="${x._id}"><span class="ud8">${x.tul ? 'jõustub<br>' : ''}${fmtDate(x.alates)}</span><span class="un"><b>${esc(x.n)}</b><small>${esc(uSummary(x))}</small></span></button>`).join('')
+        + uShow.map((x) => `<button class="urow${x.tul ? ' fut' : ''}" data-focus="${x._id}"><span class="ud8">${dueChange(x) ? 'alates<br>' : x.tul ? 'jõustub<br>' : ''}${fmtDate(x.alates)}</span><span class="un"><b>${esc(x.n)}</b><small>${esc(uSummary(x))}</small></span></button>`).join('')
         + `</div><div class="actions"><button class="btn" data-filter="u">Kõik muudatused (${uu.length})</button></div>`);
     };
     const linkBy = (id) => d.items.find((x) => x.t === 'k' && x.id === id);
@@ -1343,7 +1396,7 @@
     const soelHtml = !sv.length ? '' : sec(`Vähi sõeluuringud ${sy0}`, `<div class="soel">`
       + sv.map((v) => `<button class="srow" data-focus="${v._id}"><span class="sn"><b>${esc(v.sn)}</b><small>${v.sy ? `${esc(v.kes || '')} · ${esc(ageRange(v))} · ${esc(intText(v))}` : esc(ageRange(v))}</small></span>${v.sy ? `<span class="sy">${v.sy.join(' ')}</span>` : `<span class="sy txt">${esc(v.lyh || '')}</span>`}</button>`).join('')
       + `</div><p class="hint">Sisesta otsingusse sünniaasta (nt 1966): näed, millise sõeluuringu sihtrühma inimene ${sy0}. aastal kuulub.</p>`
-      + (new Date().getFullYear() > sy0 ? `<p class="note">Terviseportaalis on veel ${sy0}. aasta sihtrühmad.</p>` : ''));
+      + (currentYear() > sy0 ? `<p class="note">Teatmikus on veel ${sy0}. aasta sihtrühmad.</p>` : ''));
     const ksCards = d.items.filter((x) => x.t === 'q').sort((a, b) => KS_ORDER.indexOf(a.cat) - KS_ORDER.indexOf(b.cat))
       .map((x) => `<button class="qbtn ks" data-focus="${x._id}"><b>${esc(x.k === 'ylevaade' ? 'Ülevaade ja lisatasud' : x.sn)}</b><small>${esc(KS_CAT[x.cat])}${ksValue(x) ? ' · ' + esc(ksValue(x)) : ''} · ${esc(x.par)}</small></button>`).join('');
     const ksHtml = sec('Kvaliteedisüsteem (metoodika § 8)', `<div class="quick">${ksCards}</div>`);
@@ -1429,7 +1482,17 @@
   function renderStatus() {
     const box = $('#status');
     const d = state.data;
-    if (!box || !d) return;
+    if (!d?.meta) return;
+    const chk = checkedDate();
+    const warning = freshnessWarning();
+    const status = $('#checked');
+    if (status) status.textContent = chk ? 'Kontrollitud ' + fmtDate(chk) : 'Osaline kontroll';
+    const note = $('#freshness');
+    if (note) {
+      note.textContent = warning;
+      note.hidden = !warning;
+    }
+    if (!box) return;
     const m = d.meta;
     let h = '';
     for (const [k, s] of Object.entries(m.sources)) {
@@ -1444,9 +1507,8 @@
     if (tm) h += `<div class="src"><span>Igapäevatöö reeglite tekstikontroll</span><span>${(tm.warn || []).length ? (tm.warn.length + ' märkust') : 'korras'}</span></div>`;
     const sv = d.items.filter((x) => x.t === 'v' && x.aasta);
     if (sv.length && m.soel) h += `<div class="src"><span><a href="${esc(m.soel.page)}" target="_blank" rel="noopener">Vähi sõeluuringud (terviseportaal)</a></span><span>${Math.max(...sv.map((x) => x.aasta))}. aasta sihtrühmad</span></div>`;
-    const chk = checkedDate();
-    if (chk > m.date) h += `<div class="src"><span>Andmed viimati muutusid</span><span>${fmtDate(m.date)}</span></div>`;
-    h += `<div class="src"><span>Viimati kontrollitud</span><span>${fmtDate(chk)}${staleDays() > STALE_DAYS ? ' <span class="badge warn">vananenud</span>' : ''}</span></div>`;
+    if (chk !== m.date) h += `<div class="src"><span>Andmed viimati muutusid</span><span>${fmtDate(m.date)}</span></div>`;
+    h += `<div class="src"><span>Viimati kontrollitud</span><span>${fmtDate(chk) || 'täielik kontroll puudub'}${warning ? ' <span class="badge warn">vajab kontrolli</span>' : ''}</span></div>`;
     box.innerHTML = h;
   }
 
@@ -1750,6 +1812,7 @@
     const upd = () => { net.textContent = navigator.onLine ? 'võrgus' : 'võrguta'; net.classList.toggle('off', !navigator.onLine); };
     window.addEventListener('online', () => { upd(); checkUpdate(); });
     document.addEventListener('visibilitychange', recheckIfStale);
+    window.setInterval(recheckIfStale, 60000);
     window.addEventListener('popstate', (e) => { navBusy = false; if (state.data) applyNav(e.state || navFromUrl()); });
     window.addEventListener('offline', upd);
     upd();

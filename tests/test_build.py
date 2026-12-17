@@ -148,6 +148,10 @@ def test_write_version_checked_date(tmp_path, monkeypatch):
     assert B.write_version("2026-11-12T12:25:26Z", "fp1", complete=False) is False
     assert json.loads(p.read_text())["checked"] == "2026-11-19"
 
+    # Teise andmeversiooni osaline kontroll ei päri eelmise faili kuupäeva.
+    assert B.write_version("2026-11-20T12:25:26Z", "fp2", complete=False) is True
+    assert "checked" not in json.loads(p.read_text())
+
 
 def test_write_version_keeps_working_without_previous_checked(tmp_path, monkeypatch):
     monkeypatch.setattr(B, "ROOT", str(tmp_path))

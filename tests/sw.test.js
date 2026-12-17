@@ -77,6 +77,10 @@ function makeEnv({ online = true } = {}) {
   check('võrguta: vahemälus puuduv fail annab vea, mitte lehe', (await (async () => { const r = await e.run('fetch', { request: { method: 'GET', url: abs('lisad/puudub.png'), mode: 'no-cors' } }); return r.type; })()) === 'error');
 
   e.net.online = true;
+  await e.get('data/data.json?v=katse&verify=1');
+  e.net.online = false;
+  check('kinnitamata uuendus ei asenda võrguta koopiat', (await e.get('data/data.json')) === 'net:data/data.json');
+  e.net.online = true;
   check('andmefaili uus versioon (?v=) tuleb võrgust ja asendab vahemälu', (await e.get('data/data.json?v=2')) === 'net:data/data.json?v=2' && e.keys('teatmik-data-v1').length === 1);
   e.net.online = false;
   check('võrguta: vahemälus on andmefaili uus versioon', (await e.get('data/data.json')) === 'net:data/data.json?v=2');

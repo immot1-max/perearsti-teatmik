@@ -1747,7 +1747,7 @@ def write_output(changed, rt=False, checked=False):
 def write_version(built, fingerprint, complete=True):
     """data/version.json: andmete versioon (built, fingerprint) ja viimase täieliku kontrolli kuupäev (checked).
     checked uueneb ka siis, kui andmed ei muutunud, et rakendus saaks eristada „kontrolliti, kõik sama“ olukorrast
-    „kontroll ei käi“. Kui Riigi Teataja jättis osa akte vastamata (complete=False), jääb eelmine kuupäev.
+    „kontroll ei käi“. Kui Riigi Teataja jättis osa akte vastamata (complete=False), säilib kontrolliaeg ainult samal versioonil.
     Tagastab True, kui fail muutus."""
     p = os.path.join(ROOT, "data", "version.json")
     old = {}
@@ -1757,7 +1757,9 @@ def write_version(built, fingerprint, complete=True):
                 old = json.load(f)
         except Exception:  # noqa: BLE001
             old = {}
-    new = {"built": built, "fingerprint": fingerprint, "checked": TODAY.isoformat() if complete else old.get("checked")}
+    same_version = old.get("fingerprint") == fingerprint and old.get("built") == built
+    previous_check = old.get("checked") if same_version else None
+    new = {"built": built, "fingerprint": fingerprint, "checked": TODAY.isoformat() if complete else previous_check}
     if not new["checked"]:
         del new["checked"]
     if new == old:

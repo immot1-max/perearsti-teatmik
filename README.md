@@ -57,15 +57,15 @@ Otsingutulemuste all on nupp „Ei leidnud?“, mis avab selle repo GitHubi *iss
 
 ## Kuidas andmed uuenevad
 
-GitHub Actions käivitab kontrolli kaks korda nädalas, esmaspäeval ja neljapäeval (`.github/workflows/uuenda.yml`). Skript `build/build.py` küsib Riigi Teataja avalikust liidesest iga akti kehtiva redaktsiooni. Kui midagi on muutunud, ehitab ta `data/data.json` uuesti, salvestab selle ja avab selles repos *issue*, kus on muudatuste kokkuvõte (GitHub saadab selle kohta e-kirja). Kontrolli saab käivitada ka käsitsi: Actions → Andmete kontroll → Run workflow.
+GitHub Actions käivitab kontrolli iga päev kell 01.17 UTC ehk Eesti aja järgi talvel kell 03.17 ja suvel kell 04.17 (`.github/workflows/uuenda.yml`). Skript `build/build.py` küsib Riigi Teataja avalikust liidesest iga akti kehtiva redaktsiooni. Kui midagi on muutunud, ehitab ta `data/data.json` uuesti, salvestab selle ja avab selles repos *issue*, kus on muudatuste kokkuvõte (GitHub saadab selle kohta e-kirja). Kontrolli saab käivitada ka käsitsi: Actions → Andmete kontroll → Run workflow.
 
-Kui midagi ei muutunud, salvestab kontroll ainult oma kuupäeva (`data/version.json`, väli `checked`). Rakenduse avalehe jaotises „Andmete seis“ on seetõttu kaks kuupäeva: millal andmed viimati muutusid ja millal neid viimati kontrolliti. Kui kontrollist on möödas üle 45 päeva (kontroll ei käi või seade on olnud kaua võrguta), näitab rakendus avalehel hoiatust.
+Kui midagi ei muutunud, salvestab kontroll ainult oma kuupäeva (`data/version.json`, väli `checked`). Rakenduse avalehe jaotises „Andmete seis“ on seetõttu kaks kuupäeva: millal andmed viimati muutusid ja millal neid viimati kontrolliti. Päises on seadmes avatud versiooni kontrollikuupäev. Kui viimasest kontrollist on möödas üle seitsme päeva, ilmub hoiatus kõigis vaadetes. Kui andmefailis märgitud redaktsiooni lõpp on möödas või uue redaktsiooni algus on käes, ilmub hoiatus kohe Eesti kuupäeva järgi. See toimib ka võrguta ja juhul, kui GitHubi töö hilineb.
 
 Enne avaldamist läbivad uued andmed kaks kontrolli. Avaldamise värav võrdleb uut andmefaili eelmisega: kui teenuseid, fonde, sätteid, hindu või muud sisu on märgatavalt vähem (tavaliselt tähendab see, et allika kuju muutus ja skript ei leia enam osa andmeid), jäävad avaldatud andmed alles ja repos avatakse veateade. Kui kahanemine on tegelik, käivita kontroll käsitsi ja märgi „Luba andmete kahanemine“. Seejärel käivitatakse rakendus uute andmetega testkeskkonnas (`tests/smoke.js`); kui mõni vaade ei avane, andmeid ei avaldata.
 
 Tervishoiuteenuste loetelu antakse aasta jooksul välja uue aktina (2026. aastal 01.01, 01.04 ja 01.07). Skript tuvastab, kui akt on kehtetuks tunnistatud, ja liigub asendava akti juurde.
 
-Rakendus kontrollib iga avamise ajal, kas uuem andmeversioon on olemas, ja laeb selle alla. Võrguta kasutatakse viimati laaditud andmeid.
+Rakendus kontrollib iga avamise ajal, kas uuem andmeversioon on olemas, ja laeb selle alla. Uuenduse korral kontrollitakse versiooni tunnust ja ehitusaega enne kuupäeva salvestamist. Võrguta kasutatakse viimati laaditud andmeid. Avatud rakendus kontrollib uut versiooni ka päeva vahetumisel ja üldjuhul kuue tunni järel. Kui uuendus jäi pooleli või mõni redaktsioon on aegunud, korratakse kontrolli 15 minuti järel.
 
 ## Toru uuendamine
 
