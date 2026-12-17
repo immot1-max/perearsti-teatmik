@@ -146,6 +146,51 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     } else console.log('     (ülakomaga teemakaarti andmetes ei ole, esiletõstu test jäi vahele)');
   }
 
+  // Kontrolli ka järjestust, mitte ainult seda, kas mingi vaste leidus.
+  {
+    const a = await boot();
+    for (const [q, key] of [
+      ['pereõde haigusleht', 'tvl'], ['kas pereõde võib avada haiguslehe?', 'tvl'],
+      ['pereode hooldusleht', 'tvl'], ['haigusleht tagasiulatuvalt', 'tvl'],
+      ['õe retsept', 'oigused'], ['pereõe retseptiõigus', 'oigused'],
+      ['kui kaua makstakse haigushüvitist', 'haigusleht'], ['колоноскопия', 'kys-endoskoopia'],
+      ['koloskoopia vene keeles', 'kys-endoskoopia'], ['holter', '6371'], ['6417', '6417'],
+    ]) {
+      await a.type(q);
+      const head = a.res().querySelector('article.row .head');
+      const it = DATA.items[Number(head?.dataset.open)];
+      check('esimene vaste – ' + q, (it?.k || it?.c) === key, a.title());
+      if (q === 'pereõde haigusleht') check('väljavõte sobivast punktist', head?.querySelector('.excerpt')?.textContent.includes('Kes avab'));
+      if (q === 'õe retsept') check('teine vaste on ravimid', DATA.items[Number(a.res().querySelectorAll('article.row .head')[1]?.dataset.open)]?.k === 'ravimid');
+    }
+    await a.type('holtre');
+    const suggestion = a.res().querySelector('button[data-q="holter"]');
+    check('trükiviga pakub kinnitatavat parandust', !!suggestion && !a.rows());
+    if (suggestion) a.click(suggestion);
+    check('parandus avab uue otsingu', a.w.document.querySelector('#q').value === 'holter' && a.rows() > 0);
+    await a.type('haigusleht xxyyzz');
+    check('osaline vaste on tähistatud', /osalisi vasteid/.test(a.res().textContent) && /Puuduv otsisõna/.test(a.res().textContent));
+    await a.type('haigusleht 99887766');
+    check('puuduvat koodi ei jäeta otsingust välja', !a.rows() && !a.res().querySelector('[data-q]'));
+    await a.type('6417');
+    a.click(a.w.document.querySelector('#chips [data-filter="b"]'));
+    check('täpne teenusekood on leitav ka laborifiltriga', /Täpne vaste väljaspool filtrit/.test(a.res().textContent));
+    a.close();
+  }
+  {
+    const a = await boot({ search: '?q=proovifraasxyz' });
+    check('vana link avaneb ja aadress puhastatakse', a.param('q') == null && a.w.document.querySelector('#q').value === 'proovifraasxyz');
+    const link = a.res().querySelector('.notfound a');
+    check('otsingut ei saadeta GitHubi ega muudesse päringutesse', link && !decodeURIComponent(link.href).includes('proovifraasxyz') &&
+      !a.requests.some((url) => url.includes('proovifraasxyz')) && !JSON.stringify(a.w.history.state).includes('proovifraasxyz'));
+    await a.type('pereõde haigusleht');
+    a.click(a.res().querySelector('article.row .head'));
+    const feedback = a.res().querySelector('article.row .notfound a');
+    check('kaardi tagasisidel on ainult avalik võti', feedback && decodeURIComponent(feedback.href).includes('j:tvl') &&
+      !decodeURIComponent(feedback.href).includes('pereõde') && !a.errors.length, noErr(a));
+    a.close();
+  }
+
   // ---------- 6. ajalugu: tagasiliikumine ja otselingid
   {
     const a = await boot();
@@ -163,9 +208,13 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     await a.type('holter');
     const n1 = a.rows();
     await a.type('holter ekg');
-    check('otsing on aadressis (?q=) ja trükkimine ei lisa ajalukku kirjeid', a.param('q') === 'holter ekg' && n1 > 0);
+    check('otsinguteksti ei ole aadressis ega ajaloo andmetes', a.param('q') == null &&
+      !JSON.stringify(a.w.history.state).includes('holter') && n1 > 0);
     await a.back();
     check('tagasi: otsingust avalehele ühe sammuga', a.param('q') == null && a.w.document.querySelector('#q').value === '' && a.res().innerHTML === home);
+    await a.forward();
+    check('edasi taastab otsingu akna mälust', a.w.document.querySelector('#q').value === 'holter ekg');
+    await a.back();
     a.click(a.w.document.querySelector('#tabs [data-tab="rahastus"]'));
     check('vahelehe vahetus on aadressis (?tab=)', a.param('tab') === 'rahastus');
     await a.back();

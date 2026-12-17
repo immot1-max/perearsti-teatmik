@@ -53,7 +53,7 @@ Teenuse koodi juures on plokk „Mis on hinnas“: metoodika lisa „Teenuste st
 
 ## Tagasiside
 
-Otsingutulemuste all on nupp „Ei leidnud?“, mis avab selle repo GitHubi *issue* vormi otsisõnaga. Vorm vajab GitHubi kontot. Aadressi saab muuta `app.js` konstandis `FEEDBACK_URL` (nt Google'i vormi vastu).
+Otsingutulemuste all saab anda tagasisidet. Teemakaardil on lisaks link „Teata ebatäpsusest GitHubis“. Vormi eeltäidetakse ainult avaliku kaardi tunnus. GitHubi teated on avalikud. Ilma kontota saab kopeerida tagasiside põhja ja edastada selle autorile ise. Ära sisesta patsiendiandmeid otsingusse ega tagasisidesse.
 
 ## Kuidas andmed uuenevad
 
@@ -111,7 +111,9 @@ Failis `build/ravijuhendid.json` on:
 
 Uued ja kadunud juhendid, uued versioonid (kood või kinnitamise kuupäev muutus), muutunud lisad ja eelvaated on aruandes jaotises „Ravijuhendid“. Kui ravijuhend.ee pole kättesaadav, jääb alles eelmine seis.
 
-## Sünonüümid
+## Otsing ja sünonüümid
+
+Otsing töötab brauseris. Levinud sõnavormid ja lühendid on failis `app.js` loendis `FORMS`. Kui täisvastet ei leidu, võib rakendus näidata kuni kaheksat ühe puuduva sõnaga osalist vastet. Numbrit sisaldavat otsisõna ei jäeta välja. Üksiku sõna kirjavea korral pakutakse valimiseks lähedasi nimetusi ja sünonüüme. Teemakaartide väljavõtted pärinevad põhireeglitest. Pika reegli puhul kuvatakse ainult pealkiri.
 
 `build/synonyms.json` seob argisõnad ametlike nimetustega, nt „holter“ → 6371 „EKG monitooring 24 tundi“. Faili saab GitHubis otse muuta; pärast salvestamist ehitatakse andmed automaatselt uuesti.
 
@@ -121,7 +123,7 @@ Vaikimisi näidatakse teenustest ainult neid, mis kuuluvad perearsti fondidesse,
 
 ## Lingid ja tagasi liikumine
 
-Aadressis on otsing (`?q=`), vaheleht (`?tab=`) ja täisvaates avatud kirje võti (`?k=`, nt `?k=j:haigusleht` või `?k=s:6417`), seega saab kaardile või koodile linkida. Brauseri ja telefoni tagasinupp viib eelmisse vaatesse: kirjest nimekirja, otsingust avalehele, vahelehelt eelmisele.
+Jagada saab vahelehte (`?tab=`) ja täisvaates kirjet (`?k=j:haigusleht` või `?k=s:6417`). Otsingutekst püsib ainult avatud lehe mälus, kust tagasi- ja edasinupp selle taastavad. Lehe uuesti laadimisel otsing kaob. Vanad `?q=` lingid töötavad endiselt ja parameeter eemaldatakse avamisel. Ära jaga otsingutekstiga linke, sest esmasel avamisel võib päring jõuda veebiserverisse.
 
 ## Testid
 

@@ -13,7 +13,7 @@
   const todayIso = () => tallinn.format(new Date());
   const currentYear = () => Number(todayIso().slice(0, 4));
   const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9%.]+/g, ' ').replace(/(^|\s)\.+|\.+(\s|$)/g, ' ').trim();
+    .replace(/[^a-zа-яё0-9%.]+/g, ' ').replace(/(^|\s)\.+|\.+(\s|$)/g, ' ').trim();
 
   const SRC = {
     ttl: 'Tervishoiuteenuste loetelu',
@@ -28,7 +28,7 @@
     return SRC[k] || (s && s.nimi) || k || '';
   }
   // Küsimuse abisõnad, mida otsingus ei nõuta (nt „kui kaua haigusleht“).
-  const STOP = new Set(['kui', 'kaua', 'pikalt', 'mis', 'kes', 'kas', 'ja', 'on', 'mitu', 'palju', 'millal', 'kuidas', 'viisil', 'moodi', 'see', 'ning', 'saab', 'tohib', 'mida', 'kus', 'mille', 'ma', 'me', 'ei', 'vaja', 'tuleb', 'peab', 'ka', 'aga', 'et', 'oma', 'seda', 'selle', 'mul', 'meil', 'kelle', 'mitme', 'miks']);
+  const STOP = new Set(['kui', 'kaua', 'pikalt', 'mis', 'kes', 'kas', 'ja', 'on', 'mitu', 'palju', 'millal', 'kuidas', 'viisil', 'moodi', 'see', 'ning', 'saab', 'tohib', 'mida', 'kus', 'mille', 'ma', 'me', 'ei', 'vaja', 'tuleb', 'peab', 'ka', 'aga', 'et', 'oma', 'seda', 'selle', 'mul', 'meil', 'kelle', 'mitme', 'miks', 'voib', 'voivad', 'voiks', 'saan', 'pean']);
   const FUND_SHORT = { f37: 'Uuringufond 37%', f13: 'Teraapiafond 13%', lisaks: 'Tegevusfond' };
   // Muudatuste vaates on fondid rolli järgi (protsent võib redaktsiooniti muutuda).
   const FUND_ROLE = { uuring: ['f37', 'Uuringufond'], teraapia: ['f13', 'Teraapiafond'], lisaks: ['lisaks', 'Tegevusfond'] };
@@ -94,10 +94,17 @@
   }
   // Pearaha arvel tasutav uuring (metoodika § 5 lg 3, nt glükoos 66101): § 6 fondides ei ole, kuid sisaldub pearahas.
   const phBadge = (x) => (x && x.ph ? `<span class="badge ph" title="Tervisekassa tasub pearaha arvel (metoodika ${esc(x.ph.par)})">Pearaha ${esc(x.ph.par)}</span>` : '');
-  // Tagasiside: GitHubi issue-vorm otsisõnaga (e-posti aadressi lehel ei näidata).
-  const FEEDBACK_URL = (q) => 'https://github.com/immot1-max/perearsti-teatmik/issues/new?title='
-    + encodeURIComponent(`Ei leidnud: ${q}`.slice(0, 120))
-    + '&body=' + encodeURIComponent(`Otsisin: ${q}\n\nMida ootasin leida (kood, teenus, reegel, allikas):\n\n`);
+  // Vormi läheb ainult avaliku kaardi tunnus. Otsingutekst jääb sellesse aknasse.
+  const FEEDBACK_URL = 'https://github.com/immot1-max/perearsti-teatmik/issues/new';
+  function feedbackLinks(key) {
+    const title = key ? 'Teatmiku parandus (' + key + ')' : 'Perearsti teatmiku ettepanek';
+    const body = (key ? 'Teemakaart ' + key + '\n' : '') + 'Palun ära lisa patsiendiandmeid.\n\n' +
+      (key ? 'Mida tuleks parandada?\n\nAllikas või viide\n' : 'Mida soovisid leida?\n');
+    const href = FEEDBACK_URL + '?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+    return `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${key ? 'Teata ebatäpsusest' : 'Anna teada'} GitHubis ↗</a>`
+      + `<button class="btn" data-act="feedback-copy" data-topic="${esc(key || '')}">Kopeeri tagasiside põhi</button>`
+      + '<small>GitHubi teade on avalik ja vajab kontot. Kontota saad põhja kopeerida ja saata ise Tommi Ründalile. Ära lisa patsiendiandmeid.</small>';
+  }
   // Ressursi koodi eesliide → rühm (metoodika standardkulu lisa)
   const KULU_GROUPS = [['per', 'Personal'], ['pin', 'Ruumid'], ['sdm', 'Seadmed ja inventar'], ['mat', 'Materjalid ja ravimid'], ['muu', 'Muud kulud']];
   function kuluGroup(rc) {
@@ -332,6 +339,7 @@
     const keys = [];
     const idOf = new Map();
     const seen = new Map();
+    state.words = new Map();
     state.idx = items.map((it, i) => {
       it._id = i;
       let key = stableKey(it);
@@ -418,11 +426,20 @@
           + ' ' + (it.pars || []).map((p) => `${p.par} ${p.n}`).join(' ');
         boost += 10;
       }
-      const syn = (it.syn || []).map(norm);
+      const syn = (it.syn || []).map(norm).filter(Boolean);
+      // Vormistamise kaart kasutab tekstis ka lühendatud kuju „haigus- ja hooldusleht“.
+      if (it.t === 'j' && it.k === 'tvl') ctx += ' haigusleht hooldusleht';
       if (it.t === 'b' && it.ab) {
         syn.push(norm(it.ab));
         const core = it.ab.replace(/^[A-Za-z,]+-/, '');
         if (core !== it.ab) syn.push(norm(core));
+      }
+      // Soovituste sõnastik koosneb avalikest nimedest ja sünonüümidest, mitte otsinguajaloost.
+      for (const field of [name, ...(it.syn || [])]) {
+        for (const word of field.match(/[a-zõäöüšž]{5,}/giu) || []) {
+          const key = norm(word);
+          if (!state.words.has(key)) state.words.set(key, word.toLowerCase());
+        }
       }
       return {
         it, code, name: ' ' + norm(name) + ' ', ctx: ' ' + norm(ctx) + ' ', txt: ' ' + norm(txt) + ' ',
@@ -511,60 +528,127 @@
       if (sy === t) s = Math.max(s, 90);
       else if ((' ' + sy).includes(' ' + t)) s = Math.max(s, 40);
     }
-    if (!s && t.length >= 6) {
-      // eesti käändelõpud: haiguslehte → haiguslehe → haigusleh
-      const cuts = t.length >= 7 ? [1, 2, 3] : [1, 2];
-      for (const n of cuts) {
-        const cut = t.slice(0, -n);
-        if (e.name.includes(' ' + cut)) { s = 30; break; }
-        if (e.syn.some((sy) => (' ' + sy).includes(' ' + cut))) { s = 30; break; }
-      }
-    }
     if (!s && e.ctx.includes(' ' + t)) s = 12;
     if (!s && e.txt.includes(' ' + t)) return { s: 6, via: true };
     return { s, via: false };
   }
 
+  // Vormid kehtivad otsingus, algallika sõnastust ei muudeta.
+  const FORMS = new Map();
+  for (const group of [
+    ['pereõde', 'pereõe', 'pereõel', 'õde', 'õe', 'õel', 'õenduspersonal'],
+    ['haigusleht', 'haiguslehe', 'haiguslehte', 'haiguslehel'],
+    ['hooldusleht', 'hoolduslehe', 'hoolduslehte', 'hoolduslehel'],
+    ['töövõimetusleht', 'töövõimetuslehe', 'töövõimetuslehte', 'tvl'],
+    ['avada', 'avab', 'avamine', 'avamise'], ['lõpetada', 'lõpetab', 'lõpetamine', 'lõpetamise'],
+    ['retsept', 'retsepti', 'retsepte', 'retseptiõigus'], ['saatekiri', 'saatekirja', 'saatekirjaga'],
+    ['kirjutada', 'kirjutab', 'väljakirjutamine'], ['makstakse', 'maksab', 'maksmine'],
+  ]) {
+    const forms = group.map(norm);
+    for (const word of forms) FORMS.set(word, forms);
+  }
+  function variants(t) {
+    if (FORMS.has(t)) return [t, ...FORMS.get(t).filter((x) => x !== t)];
+    // Piira tüveotsing käändelõppudega. Numbrite ja koodide puhul ainult algne kuju.
+    const stem = t.replace(/(tega|dele|tele|dest|test|seks|ga|le|lt|st|ks|id|te|de|se|t|s|l|d|i|a)$/, '');
+    return /^[a-z]+$/.test(t) && stem.length >= 5 && stem !== t ? [t, stem] : [t];
+  }
+  function matchTerm(e, forms) {
+    let best = tokScore(e, forms[0]);
+    for (let i = 1; i < forms.length && best.s < 45; i++) {
+      const r = tokScore(e, forms[i]);
+      const score = Math.min(42, r.s * 0.7);
+      if (score > best.s) best = { s: score, via: r.via };
+    }
+    return best;
+  }
+
+  // Üks lisatud, puuduv või vale täht või kaks kõrvuti vahetunud tähte.
+  function oneEdit(a, b) {
+    if (a.length > b.length) return oneEdit(b, a);
+    if (b.length - a.length > 1 || a === b) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (a.length !== b.length) return a.slice(i) === b.slice(i + 1);
+    return a.slice(i + 1) === b.slice(i + 1) ||
+      (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  }
+  function spelling(toks) {
+    if (toks.length !== 1 || !/^[a-z]{5,35}$/.test(toks[0])) return [];
+    const words = [];
+    for (const [k, label] of state.words) {
+      if (oneEdit(toks[0], k)) words.push(label);
+      if (words.length === 3) break;
+    }
+    return words;
+  }
+
   function search(q) {
     const qn = norm(q);
-    let toks = qn.split(' ').filter(Boolean);
-    const core = toks.filter((t) => !STOP.has(t));
-    if (core.length) toks = core;
-    const run = (tk) => {
-      const out = [];
-      let hidden = 0;
-      for (const e of state.idx) {
-        if (!passFilter(e)) continue;
-        const exact = e.code && e.code === qn;
-        const paOk = passPa(e) || exact;
-        let score = 0, via = false, ok = true;
-        for (const t of tk) {
-          const r = tokScore(e, t);
-          if (!r.s) { ok = false; break; }
-          score += r.s;
-          via = via || r.via;
+    const words = [...new Set(qn.split(' ').filter(Boolean))];
+    const core = words.filter((t) => !STOP.has(t));
+    const toks = core.length ? core : words;
+    if (!toks.length) return { list: [], hidden: 0, suggestions: [] };
+    const terms = toks.map(variants);
+    const question = /^(kas|kes|kuidas|millal|kui|mida|mis|kus) /.test(qn) || q.endsWith('?');
+    const nurseLeave = terms.some((xs) => xs.includes('pereode')) &&
+      terms.some((xs) => xs.includes('haigusleht') || xs.includes('hooldusleht') || xs.includes('tvl'));
+    const full = [], partial = [];
+    let hidden = 0, outside = null;
+    for (const e of state.idx) {
+      const exact = e.code && e.code === qn;
+      if (!passFilter(e)) {
+        if (exact && e.it.t === 's') outside = e.it;
+        continue;
+      }
+      let score = 0, via = false, missed = -1;
+      for (let i = 0; i < terms.length; i++) {
+        const r = matchTerm(e, terms[i]);
+        if (!r.s) {
+          // Osaline vaste võib jätta välja ühe sõna, aga mitte arvu ega koodi.
+          if (missed >= 0 || terms.length < 2 || /[0-9]/.test(toks[i])) { missed = -2; break; }
+          missed = i;
         }
-        if (!ok) continue;
-        if (tk.length > 1) for (const sy of e.syn) if (sy === qn) score += 200;
-        if (exact) score += 600;
-        if (!paOk) { hidden++; continue; }
-        out.push({ e, score: score + e.boost, via });
+        score += r.s;
+        via = via || r.via;
       }
-      out.sort((a, b) => b.score - a.score || a.e.name.length - b.e.name.length);
-      return { list: out, hidden };
-    };
-    let res = run(toks);
-    let dropped = [];
-    if (!res.list.length && toks.length > 1) {
-      // Sõnad, mis ei sobi ühegi kirjega, jäetakse kõrvale (nt „rahastatakse“).
-      const known = toks.filter((t) => state.idx.some((e) => passFilter(e) && tokScore(e, t).s));
-      if (known.length && known.length < toks.length) {
-        dropped = toks.filter((t) => !known.includes(t));
-        res = run(known);
-        toks = known;
-      }
+      if (missed === -2) continue;
+      if (!passPa(e) && !exact) { if (missed < 0) hidden++; continue; }
+      if (toks.length > 1 && e.syn.includes(qn)) score += 200;
+      if (exact) score += 600;
+      if (e.it.t === 'j' && question) score += 45;
+      if (nurseLeave && e.it.t === 'j' && e.it.k === 'tvl') score += 60;
+      if (e.it.t === 's' && via && toks.length > 1 && !exact) score -= 32;
+      const hit = { e, score: score + e.boost, via, missing: toks[missed] };
+      if (missed < 0) full.push(hit);
+      else if (e.it.t === 'j' || score >= 40) partial.push(hit);
     }
-    return { list: res.list, toks, hidden: res.hidden, dropped };
+    const usePartial = !full.length && !hidden && !outside && partial.length > 0;
+    const list = usePartial ? partial : full;
+    list.sort((a, b) => b.score - a.score || a.e.name.length - b.e.name.length);
+    return { list: usePartial ? list.slice(0, 8) : list, hidden, outside, partial: usePartial,
+      terms, suggestions: !list.length && !hidden && !outside ? spelling(toks) : [] };
+  }
+
+  function topicExcerpt(it, terms) {
+    if (!terms || it.t !== 'j' || (it.al && it.al > todayIso())) return '';
+    let best, highest = 0;
+    for (const r of it.r || []) {
+      if (r.muutus) continue;
+      const title = ' ' + norm(r.p);
+      const body = ' ' + norm(r.s);
+      const score = terms.reduce((n, forms) => {
+        if (title.includes(' ' + forms[0])) return n + 7;
+        if (forms.some((f) => title.includes(' ' + f))) return n + 6;
+        return n + (forms.some((f) => body.includes(' ' + f)) ? 5 : 0);
+      }, 0);
+      if (score > highest) { highest = score; best = r; }
+    }
+    if (!best || (terms.length > 1 && highest < 10 && it.k !== 'tvl')) return '';
+    // Ära lõika tingimusi pooleks. Pika punkti puhul näita ainult selle pealkirja.
+    const lead = best.p ? '<b>' + esc(best.p) + '</b>' : '';
+    const body = best.s.length <= 325 ? hl(best.s, state.hl) : '';
+    return lead || body ? '<span class="excerpt">' + lead + (lead && body ? '. ' : '') + body + '</span>' : '';
   }
 
   // tähemärgitundetu esiletõst
@@ -595,10 +679,9 @@
   // Muudatused: tulevased jõustumise järjekorras, siis jõustunud uuemad eespool.
   const dueChange = (x) => x.tul && x.alates <= displayedDay;
   const uOrder = (a, b) => (b.it.tul - a.it.tul) || (a.it.tul ? a.it.alates.localeCompare(b.it.alates) : b.it.alates.localeCompare(a.it.alates));
-  function notFoundHtml(q, empty) {
-    return `<div class="notfound${empty ? ' strong' : ''}"><span>${empty ? 'Kas otsisid midagi, mida teatmikus pole?' : 'Ei leidnud, mida otsisid?'}</span>`
-      + `<a class="btn" href="${esc(FEEDBACK_URL(q))}" target="_blank" rel="noopener">Ei leidnud? Anna teada ↗</a>`
-      + '<small>Avaneb GitHubi tagasisidevorm (vajab GitHubi kontot), otsisõna on juba sees. Puuduvad sõnad lisatakse sünonüümidesse.</small></div>';
+  function notFoundHtml(empty) {
+    return `<div class="notfound${empty ? ' strong' : ''}"><span>${empty ? 'Kas teatmikust on midagi puudu?' : 'Ei leidnud, mida otsisid?'}</span>`
+      + feedbackLinks() + '</div>';
   }
   // Kategooria- ja fondivaade (ilma otsinguta) näitab kirjeid rühmade kaupa.
   const isGrouped = (hasQ) => !hasQ && !!(state.fund || ['a', 'l', 'q', 'b', 's', 'm', 'j', 'u', 'g'].includes(state.filter));
@@ -642,12 +725,12 @@
     }
     let list;
     let hidden = 0;
-    let dropped = [];
+    let matches;
     if (q) {
       const res = search(q);
       hidden = res.hidden;
-      dropped = res.dropped || [];
-      list = res.list.map((x) => ({ it: x.e.it, via: x.via }));
+      matches = res;
+      list = res.list.map((x) => ({ it: x.e.it, via: x.via, missing: x.missing }));
     } else {
       const all = state.idx.filter(passFilter);
       list = all.filter(passPa).map((e) => ({ it: e.it }));
@@ -677,11 +760,18 @@
     }
     const yCard = q && !state.fund && (state.filter === 'all' || state.filter === 'v') ? birthYearCard(norm(q).split(' ')) : '';
     html += yCard;
-    html += `<div class="summary"><span>${total ? `${total} vastet` : ''}${total > shown.length ? `, näitan ${shown.length}` : ''}</span>${q || state.fund || state.filter !== 'all' ? '<button class="btn" data-act="clear">Tühjenda</button>' : ''}</div>`;
-    if (dropped.length) html += `<div class="hidden-note">Neid sõnu ei leitud, otsisin ilma nendeta: ${dropped.map(esc).join(', ')}</div>`;
-    if (hidden && state.pa) html += `<div class="hidden-note">${hidden} vastet väljaspool perearstiabi on peidetud.<button class="btn" data-act="pa-off">Näita kõiki</button></div>`;
-    if (!total && yCard) {
-      // sünniaasta kaart on vastus
+    if (matches?.outside) {
+      const x = matches.outside;
+      html += `<div class="hidden-note">Täpne vaste väljaspool filtrit <button class="btn" data-focus="${x._id}">${esc(x.c)} · ${esc(x.n)}</button></div>`;
+    }
+    if (matches?.suggestions.length && !yCard) html += '<div class="hidden-note">Kas mõtlesid' +
+      matches.suggestions.map((v) => `<button class="btn" data-q="${esc(v)}">${esc(v)}</button>`).join('') + '?</div>';
+    if (matches?.partial) html += '<div class="hidden-note">Kõiki otsisõnu koos ei leitud. Näitan osalisi vasteid.</div>';
+    html += `<div class="summary"><span>${total ? `${total} ${total === 1 ? 'vaste' : 'vastet'}` : ''}${total > shown.length ? `, näitan ${shown.length}` : ''}</span>${q || state.fund || state.filter !== 'all' ? '<button class="btn" data-act="clear">Tühjenda</button>' : ''}</div>`;
+
+    if (hidden && state.pa) html += `<div class="hidden-note">${hidden} ${hidden === 1 ? 'vaste' : 'vastet'} väljaspool perearstiabi on peidetud.<button class="btn" data-act="pa-off">Näita kõiki</button></div>`;
+    if (!total && (yCard || matches?.outside)) {
+      // Sünniaasta või täpne kood on vastus.
     } else if (!total) {
       html += `<p class="empty">Midagi ei leitud. Proovi lühemat sõna või koodi algust.</p>`;
       if (q && (state.fund || state.filter !== 'all')) html += '<button class="btn solid" data-act="all">Otsi kõigist kategooriatest</button>';
@@ -694,12 +784,13 @@
           const g = groupKey(x.it);
           if (g !== lastG) { html += `<div class="group-h">${esc(g)}</div>`; lastG = g; }
         }
-        html += row(x.it, x.via);
+        if (x.missing) html += `<div class="hidden-note">Puuduv otsisõna „${esc(x.missing)}“</div>`;
+        html += row(x.it, x.via, { terms: x.missing ? null : matches?.terms });
       }
       html += '</div>';
       if (total > shown.length) html += `<button class="btn more" data-act="more">Näita veel ${cutAt(state.limit + 60, total) - shown.length}</button>`;
     }
-    if (q) html += notFoundHtml(q, !total && !yCard);
+    if (q) html += notFoundHtml(!total && !yCard && !matches?.outside);
     html += pinHtml();
     r.innerHTML = html;
   }
@@ -759,6 +850,7 @@
       head = `<span class="name">${hl(it.n, re)}</span><span class="price"><small>${esc(ageRange(it))}</small></span>
         <span class="meta"><span class="badge soel">sõeluuring</span>${it.sy ? `<span>${esc(it.kes || '')}</span>` : ''}${intText(it) ? `<span>${esc(intText(it))}</span>` : ''}<span>${esc(yrs)}</span>${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
     }
+    if (!open && !opt.pin) head += topicExcerpt(it, opt.terms);
     const toggle = opt.pin ? 'data-act="pin-toggle"' : `data-open="${it._id}"`;
     return `<article class="row ${it._cls}"><button class="head" ${toggle} aria-expanded="${open}">${head}</button>${open ? `<div class="detail">${detail(it)}</div>` : ''}</article>`;
   }
@@ -1245,7 +1337,7 @@
       if (links.length) h += `<div class="actions">${links.map((x) => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a>`).join('')}</div>`;
       const tm = d.meta.teemad || {};
       h += `<p class="small">Kokkuvõte on koostatud allikate põhjal (kontrollitud ${fmtDate(it.kk || tm.kontrollitud)}). Automaatkontroll võrdleb igal kuul viidatud sätete teksti; õiguslikult kehtib alati allikas.</p>`;
-      return h;
+      return h + '<div class="notfound">' + feedbackLinks('j:' + it.k) + '</div>';
     }
     if (it.t === 'u') return uDetail(it);
     if (it.t === 'g') return rjDetail(it);
@@ -1315,7 +1407,7 @@
   // Avalehe kasutusjuhend (ainult vahelehel „Avaleht“).
   const HOME_INFO = `<section class="section info"><h2>Kasutamine</h2>
         <p>Otsi nimetuse, koodi, lühendi või argisõnaga (nt „holter“, „TSH“, „6417“). Täpitähti pole vaja. Koodil klõpsates kopeerub see.</p>
-        <p>Vahelehed „Rahastus“, „Seadused ja nõuded“, „Küsimustikud ja infolehed“ ning „Ravijuhendid“ näitavad avalehe sisust ühe osa ja selle osa kategooriad; „Avaleht“ näitab kõike. Otsing otsib alati kõigist andmetest, vahelehest sõltumata. Vahelehe aadressi (nt lõpuga ?tab=rahastus) saab kolleegile saata.</p>
+        <p>Vahelehed „Rahastus“, „Seadused ja nõuded“, „Küsimustikud ja infolehed“ ning „Ravijuhendid“ näitavad avalehe sisust ühe osa ja selle osa kategooriad; „Avaleht“ näitab kõike. Otsing hõlmab kõiki vahelehti. Valitud kategooria ja fond piiravad tulemusi. Otsinguteksti aadressile ei lisata. Vahelehe aadressi (nt lõpuga ?tab=rahastus) saab kolleegile saata.</p>
         <p>Kui avad kirje (nt „Hüpertooniatõbi“ avalehelt või „Diabeet II“ kvaliteedisüsteemi loetelust) ja otsid seejärel koodi või valid kategooria, tulevad vasted kõigist kategooriatest üles ja avatud kirje jääb lahtisena nende alla, nii et selle koode saab järjest edasi klõpsata. „Peida“ teeb selle üherealiseks, „Sulge“ eemaldab. Otsingu tühjendamine (× või Esc) viib tagasi sinna, kus kirje oli avatud, nupp „←“ avalehele või vahelehele, kust kirje avati.</p>
         <p>Laborianalüüsi saab otsida SYNLABi nime või lühendiga (nt „IGRA“, „HCV“). Vastes on Tervisekassa kood ja see, kas analüüs kuulub perearsti fondi. Koodi avades on näha kõik selle koodi alla kuuluvad SYNLABi analüüsid.</p>
         <p>Sünniaasta otsing (nt „1966“) näitab, millise rinna-, emakakaela- või soolevähi sõeluuringu sihtrühma inimene sel aastal kuulub. Sünniaastad tulevad terviseportaalist ja neid kontrollitakse kord kuus.</p>
@@ -1601,11 +1693,11 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); toast(`Kood ${text} kopeeritud`); }
+  async function copy(text, message = `Kood ${text} kopeeritud`) {
+    try { await navigator.clipboard.writeText(text); toast(message); }
     catch (e) {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast(`Kood ${text} kopeeritud`); } catch (e2) { toast(text); }
+      try { toast(document.execCommand('copy') ? message : 'Kopeerimine ei õnnestunud'); } catch (e2) { toast(text); }
       ta.remove();
     }
   }
@@ -1660,8 +1752,21 @@
     if (!box) return;
     box.classList.toggle('has-q', !!el.q.value || state.focus != null || state.pin != null || !!state.fund || state.filter !== 'all');
   }
-  // Aadress ja brauseri ajalugu. Aadressis on otsing (q), vaheleht (tab) ja täisvaates avatud kirje püsiv võti (k):
-  // kirjele saab linkida ja uuesti laadimine ei kaota kohta. Ajalukku lisandub uus kirje ainult siis, kui vaade vahetub
+  // Aadressis on ainult vaheleht ja täisvaates avatud kirje püsiv võti.
+  // Otsingud on lehe mälus. Ajalukku läheb ainult kohalik järjekorranumber.
+  const searches = new Map();
+  const pageId = Date.now().toString(36);
+  let nextSearch = 0;
+  function historyEntry(snapshot, reuse) {
+    const { q, ...entry } = snapshot;
+    if (q) {
+      entry.searchId = reuse || pageId + '-' + (++nextSearch);
+      searches.set(entry.searchId, q);
+      if (searches.size > 40) searches.delete(searches.keys().next().value);
+    }
+    return entry;
+  }
+  // Avatud kirjele saab linkida ja uuesti laadimine ei kaota kohta. Ajalukku lisandub uus kirje ainult siis, kui vaade vahetub
   // (avaleht, nimekiri, kirje täisvaade või teine vaheleht); samas vaates trükkimine ja kategooria vahetus asendavad
   // olemasolevat kirjet. Nii viib telefoni tagasiliigutus kirjest või otsingust eelmisse vaatesse, mitte rakendusest välja.
   // Kui rakenduse enda nupp viib tagasi sinna, kust tuldi (Tühjenda → avaleht, „← Avaleht“ kaardilt, eelmine vaheleht),
@@ -1676,7 +1781,7 @@
       const s = navSnapshot();
       const u = new URL(location.href);
       const set = (name, v) => { if (v) u.searchParams.set(name, v); else u.searchParams.delete(name); };
-      set('q', s.q); set('tab', s.tab !== 'avaleht' ? s.tab : ''); set('k', s.k);
+      u.searchParams.delete('q'); set('tab', s.tab !== 'avaleht' ? s.tab : ''); set('k', s.k);
       const ident = navIdentOf(s);
       const cur = history.state;
       if (navIdent != null && ident !== navIdent) {
@@ -1688,10 +1793,10 @@
           return;
         }
         s.prev = navIdent;
-        history.pushState(s, '', u);
+        history.pushState(historyEntry(s), '', u);
       } else {
         s.prev = cur && cur.prev != null ? cur.prev : null;
-        history.replaceState(s, '', u);
+        history.replaceState(historyEntry(s, cur?.searchId), '', u);
       }
       navIdent = ident;
     } catch (e) { /* ignoreeri */ }
@@ -1699,7 +1804,7 @@
   // Tagasi või edasi liikumine: vaade taastatakse ajaloo kirje (või aadressi) järgi.
   function applyNav(s) {
     state.tab = TABS.some((x) => x.k === s.tab) ? s.tab : 'avaleht';
-    state.q = s.q || ''; el.q.value = state.q;
+    state.q = searches.get(s.searchId) || ''; el.q.value = state.q;
     state.fund = s.fund && state.data.items.some((x) => x.t === 'f' && x.k === s.fund) ? s.fund : null;
     state.filter = s.filter || 'all';
     const id = s.k != null ? state.idOf.get(s.k) : null;
@@ -1711,7 +1816,7 @@
   }
   function navFromUrl() {
     const sp = new URLSearchParams(location.search);
-    return { tab: sp.get('tab') || 'avaleht', q: sp.get('q') || '', filter: 'all', fund: null, k: sp.get('k') };
+    return { tab: sp.get('tab') || 'avaleht', filter: 'all', fund: null, k: sp.get('k') };
   }
 
   function setPa(v) {
@@ -1752,7 +1857,8 @@
         if (state.open.has(id)) { state.open.delete(id); if (state.lastOpen === id) state.lastOpen = null; } else { state.open.add(id); state.lastOpen = id; }
         const art = t.closest('article');
         const it = state.data.items[id];
-        art.outerHTML = row(it, art.querySelector('.via') ? true : false);
+        if (it.t === 'j' && state.q && !state.open.has(id)) { render(); return; }
+        art.outerHTML = row(it, !!art.querySelector('.via'));
         return;
       }
       if (t.dataset.fund) {
@@ -1799,6 +1905,12 @@
       }
       if (t.dataset.act === 'pin-toggle') { state.pinOpen = !state.pinOpen; rerenderPin(); return; }
       if (t.dataset.act === 'unpin') { state.pin = null; state.pinFrom = null; state.pinOpen = false; state.limit = Math.max(state.limit, 60); route(); return; }
+      if (t.dataset.act === 'feedback-copy') {
+        const key = t.dataset.topic;
+        const template = 'Perearsti teatmiku tagasiside\n' + (key ? 'Teemakaart ' + key + '\nParandus ja viide\n' : 'Soovisin leida\n');
+        copy(template, 'Tagasiside põhi kopeeritud. Ära lisa patsiendiandmeid.');
+        return;
+      }
       if (t.dataset.act === 'clear') { clearSearch(); return; }
       if (t.dataset.act === 'pa-off') { setPa(false); return; }
       if (t.dataset.act === 'home') { goHome(); return; }
@@ -1825,8 +1937,14 @@
       const tab0 = sp.get('tab');
       if (tab0 && TABS.some((x) => x.k === tab0)) state.tab = tab0;
       const q0 = sp.get('q');
-      if (q0) { el.q.value = q0; state.q = q0; }
       state.pendingKey = sp.get('k');
+      // Vanad lingid töötavad. Eemalda q kohe, ka juhul, kui andmete laadimine ebaõnnestub.
+      if (sp.has('q')) {
+        el.q.value = q0 || ''; state.q = el.q.value;
+        const clean = new URL(location.href);
+        clean.searchParams.delete('q');
+        history.replaceState(null, '', clean);
+      }
     } catch (e) { /* ignoreeri */ }
   }
 
@@ -1839,7 +1957,7 @@
     let counted = false;
     try { counted = sessionStorage.getItem('teatmik-counted') === '1'; } catch (e) { /* ignoreeri */ }
     try {
-      const r = await fetch(base + (counted ? '/get' : '/hit') + path, { cache: 'no-store' });
+      const r = await fetch(base + (counted ? '/get' : '/hit') + path, { cache: 'no-store', referrerPolicy: 'no-referrer' });
       if (!r.ok) return;
       const j = await r.json();
       if (typeof j.value !== 'number' || j.value < 0) return;
