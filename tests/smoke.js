@@ -21,13 +21,17 @@ process.on('unhandledRejection', (e) => unhandled.push(String((e && e.message) |
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Käivitab rakenduse. files: aadress → vastuse tekst (null = võrguviga); võti "data/data.json?" on päring koos ?v=… osaga. */
-async function boot({ search = '', files = {}, storage = {}, clock } = {}) {
+async function boot({ search = '', files = {}, storage = {}, clock, mobile = false } = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push('jsdom: ' + e.message));
   vc.on('error', (...a) => errors.push('console.error: ' + a.map((x) => String((x && x.message) || x)).join(' ')));
   const dom = new JSDOM(HTML, { url: 'http://localhost/' + search, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
+  const screen = new w.EventTarget();
+  screen.matches = mobile;
+  w.matchMedia = (q) => q === '(max-width: 640px)' ? screen : { matches: false };
+  const resize = (small) => { screen.matches = small; screen.dispatchEvent(new w.Event('change')); };
   if (clock) {
     w.Date = class extends Date {
       constructor(...args) { super(...(args.length ? args : [clock.now])); }
@@ -60,7 +64,7 @@ async function boot({ search = '', files = {}, storage = {}, clock } = {}) {
   const rows = () => res().querySelectorAll('article.row').length;
   const param = (k) => new w.URL(w.location.href).searchParams.get(k);
   const title = () => { const n = res().querySelector('article.row .name, article.row b'); return n ? n.textContent.trim() : ''; };
-  return { w, errors, requests, res, click, type, back, forward, sections, rows, param, title, close: () => w.close() };
+  return { w, errors, requests, res, click, type, resize, back, forward, sections, rows, param, title, close: () => w.close() };
 }
 
 async function openRows(app, n) {
@@ -83,6 +87,47 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
   for (const tab of ['', '?tab=rahastus', '?tab=noud', '?tab=kys', '?tab=rj']) {
     const a = await boot({ search: tab });
     check(`vaheleht „${tab || 'avaleht'}“ renderdub`, a.sections() > 0 && !/tekkis viga|Laadin andmeid/.test(a.res().textContent) && !a.errors.length, `${a.sections()} jaotist${noErr(a)}`);
+    a.close();
+  }
+
+  // Telefoni avaleht ja filtrid. Muuda laiust ka poolelioleva otsingu ajal.
+  {
+    const a = await boot({ mobile: true });
+    const get = (s) => a.w.document.querySelector(s);
+    const tap = (s) => a.click(get(s));
+    const closed = () => get('#chips').hidden && get('#filters-toggle').getAttribute('aria-expanded') === 'false';
+    check('telefonis on filtrid suletud ja perearstiabi lüliti nähtaval',
+      closed() && !get('.filter-bar').hidden && !!get('#scope #pa') && !get('#chips #pa'));
+    check('lemmikud, tööülesanded, muudatused ja teemad on selles järjekorras',
+      !!get('#favorites + section .tasks') && !!get('#favorites + section + section .ulist') &&
+      !!get('.topics details:not([open])') && !!get('details #status .src') && a.res().querySelectorAll('.urow').length <= 4);
+    tap('.task');
+    check('telefonis avaneb töövõimetuslehe kaart', a.param('k') === 'j:tvl');
+    tap('[data-act="home"]');
+    tap('#filters-toggle');
+    check('filtrid avanevad', !get('#chips').hidden && get('#filters-toggle').getAttribute('aria-expanded') === 'true');
+    get('#chips').dispatchEvent(new a.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('Esc sulgeb filtrid ja taastab fookuse', closed() && a.w.document.activeElement === get('#filters-toggle'));
+    await a.type('IGRA');
+    tap('#filters-toggle');
+    tap('#chips [data-filter="b"]');
+    check('filtri nimi jääb nähtavale', closed() && !get('#active-filter').hidden && /SYNLAB/.test(get('#active-filter').textContent) && a.rows() > 0);
+    a.resize(false);
+    check('laiemas vaates on samad otsing ja filter', !get('#chips').hidden && get('.filter-bar').hidden &&
+      !!get('#chips #pa') && !!get('#chips [data-filter="b"][aria-pressed="true"]') && get('#q').value === 'IGRA');
+    a.resize(true);
+    tap('#active-filter');
+    check('filtri eemaldamine säilitab otsingu', closed() && get('#active-filter').hidden && get('#q').value === 'IGRA' && a.rows() > 0);
+    tap('#clear');
+    tap('#filters-toggle');
+    tap('#chips [data-fund="f37"]');
+    check('telefonis kuvatakse valitud fond', closed() && /Uuringufond/.test(get('#active-filter').textContent));
+    tap('#active-filter');
+    a.resize(false);
+    check('laiema avalehe teemad on avatud', !get('.tasks') && !!get('.tgroups') && !get('.topic'));
+    a.resize(true);
+    tap('#tabs [data-tab="rj"]');
+    check('filtriteta vahelehel puudub tühi filtririba', get('.filter-bar').hidden && !a.errors.length, noErr(a));
     a.close();
   }
 

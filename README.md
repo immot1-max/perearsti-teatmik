@@ -6,6 +6,12 @@ Avalehe kohal on vahelehed: „Avaleht“ (kõik), „Rahastus“ (fondid, peara
 
 **Rakendus:** https://immot1-max.github.io/perearsti-teatmik/
 
+## Telefonivaade
+
+Kuni 640 piksli laiusel ekraanil avab „Filtrid“ kategooriad ja fondid. „Ainult perearstiabi“ jääb avalehel ja rahastuse vahelehel kohe nähtavaks. Valitud filtri nime kõrval olev × eemaldab filtri ja säilitab otsingusõnad. Enter sulgeb pärast otsimist ekraaniklaviatuuri.
+
+Lemmikutele järgnevad neli kiirvalikut, kuni kaks lähenevat ja kaks viimast jõustunud muudatust ning lahtivõetavad teemad. „Kõik muudatused“ avab täisloendi. Andmete seisu ja allikad leiab teemade alt.
+
 ## Minu lemmikud
 
 Tärn lisab kirje avalehe algusse või eemaldab selle sealt. Tärn on teenuste, analüüside, teemakaartide, ravijuhendite, kvaliteedisüsteemi jaotiste, sõeluuringute, sätete, abivahendite ja meditsiiniseadmete juures. Esmalt kuvatakse kuni kuus viimati lisatud lemmikut. Nupp „Näita kõiki“ avab ülejäänud.
@@ -43,7 +49,7 @@ Valikud salvestatakse selles brauseriprofiilis (`localStorage`, võti `teatmik-f
 
 ## Mis muutus
 
-Vaade „Mis muutus (seadused ja määrused)“ (avalehe lõpus ja kategooriana) võrdleb iga jälgitava seaduse ja määruse viimase 12 kuu jooksul jõustunud ja Riigi Teatajas juba avaldatud tulevasi redaktsioone eelmisega (`build/muutused.py`):
+Vaade „Mis muutus (seadused ja määrused)“ (avalehel ja kategooriana) võrdleb iga jälgitava seaduse ja määruse viimase 12 kuu jooksul jõustunud ja Riigi Teatajas juba avaldatud tulevasi redaktsioone eelmisega (`build/muutused.py`):
 
 - tervishoiuteenuste loetelu: uued ja kadunud koodid, hinna- ja nimetuse muutused (linnuke „Ainult perearstiabi“ kehtib ka siin);
 - metoodika: fondidesse lisandunud ja neist välja jäänud koodid ning muutunud sätted (§ 8 koos tabelitega);

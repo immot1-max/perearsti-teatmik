@@ -181,6 +181,7 @@
   const PIN_LIMIT = 10;
   const state = { data: null, idx: [], tab: 'avaleht', filter: 'all', fund: null, q: '', open: new Set(), limit: 60, focus: null, pin: null, pinFrom: null, pinOpen: false, lastOpen: null, pa: paPref, labsAll: new Set(), msAll: new Set(), uAll: new Set(), keys: [], idOf: new Map(), pendingKey: null, checked: null };
   const el = {};
+  const mobile = $('#filters-toggle') && window.matchMedia?.('(max-width: 640px)');
 
   // ------------------------------------------------------------ andmed
   async function load() {
@@ -1506,10 +1507,11 @@
         <p>Otsi nimetuse, koodi, lühendi või argisõnaga (nt „holter“, „TSH“, „6417“). Täpitähti pole vaja. Koodil klõpsates kopeerub see.</p>
         <p>Vahelehed „Rahastus“, „Seadused ja nõuded“, „Küsimustikud ja infolehed“ ning „Ravijuhendid“ näitavad avalehe sisust ühe osa ja selle osa kategooriad; „Avaleht“ näitab kõike. Otsing hõlmab kõiki vahelehti. Valitud kategooria ja fond piiravad tulemusi. Otsinguteksti aadressile ei lisata. Vahelehe aadressi (nt lõpuga ?tab=rahastus) saab kolleegile saata.</p>
         <p>Kui avad kirje (nt „Hüpertooniatõbi“ avalehelt või „Diabeet II“ kvaliteedisüsteemi loetelust) ja otsid seejärel koodi või valid kategooria, tulevad vasted kõigist kategooriatest üles ja avatud kirje jääb lahtisena nende alla, nii et selle koode saab järjest edasi klõpsata. „Peida“ teeb selle üherealiseks, „Sulge“ eemaldab. Otsingu tühjendamine (× või Esc) viib tagasi sinna, kus kirje oli avatud, nupp „←“ avalehele või vahelehele, kust kirje avati.</p>
+        <p>Telefonis avab nupp „Filtrid“ kategooriad ja fondid. Filtri nime kõrval olev × eemaldab valiku ja jätab otsingusõnad alles.</p>
         <p>Kirje tärn lisab selle avalehele „Minu lemmikud“. Uusim valik on eespool. Uuesti vajutades eemaldad lemmiku. Lemmikud on nähtavad selle brauseriprofiili kasutajatele ja kaovad saidi andmete kustutamisel.</p>
         <p>Laborianalüüsi saab otsida SYNLABi nime või lühendiga (nt „IGRA“, „HCV“). Vastes on Tervisekassa kood ja see, kas analüüs kuulub perearsti fondi. Koodi avades on näha kõik selle koodi alla kuuluvad SYNLABi analüüsid.</p>
         <p>Sünniaasta otsing (nt „1966“) näitab, millise rinna-, emakakaela- või soolevähi sõeluuringu sihtrühma inimene sel aastal kuulub. Sünniaastad tulevad terviseportaalist ja neid kontrollitakse kord kuus.</p>
-        <p>„Mis muutus“ (avalehe lõpus) näitab iga jälgitava seaduse ja määruse viimase aasta jooksul jõustunud ja juba avaldatud tulevasi redaktsioone: uued ja kadunud koodid, hinnamuutused, fondide koodid ning muutunud sätete varasem ja uus sõnastus (muutunud sõnad on esile tõstetud).</p>
+        <p>„Mis muutus“ avalehel näitab iga jälgitava seaduse ja määruse viimase aasta jooksul jõustunud ja juba avaldatud tulevasi redaktsioone: uued ja kadunud koodid, hinnamuutused, fondide koodid ning muutunud sätete varasem ja uus sõnastus (muutunud sõnad on esile tõstetud).</p>
         <p>Teenuse koodi avades on näha ka „Mis on hinnas“: metoodika standardkulu lisa järgi personal (sh arsti minutid), ruumid, seadmed ja materjalid.</p>
         <p>„Igapäevatöö reeglid“ koondavad haigus- ja hoolduslehe, P21, tervisetõendite, nakkushaiguse teatiste, vaktsineerimise, retseptide, e-konsultatsiooni, patsiendi hüvitiste, töökorralduse ja nimistu põhireeglid, koolivaheajad, patsiendi küsimustike ja päevikute otselingid (EEK-2, SNAP-IV, uni, peavalu, urineerimine, AUDIT), patsiendi infolehed (koloskoopia ja gastroskoopia ettevalmistusjuhendid haiglate kaupa) (võimalusel eesti, vene ja inglise keeles) ning peremeditsiini residentuuri, 6. kursuse praktika ja abiarsti info (palk, tööaeg, puhkus, juhendamine); igal rühmal on oma värv. Iga punkti juures on viide sättele; ⚠ märgib allikate omavahelisi erinevusi. Otsida võib ka küsimusena (nt „kui kaua makstakse haigushüvitist“).</p>
         <p>Vaheleht „Ravijuhendid“ sisaldab kõigi ravijuhend.ee kinnitatud ravijuhendite ja käsitlusjuhendite otselinke koos koodi, kuupäevade, lisade ja patsiendijuhendiga. Mõne juhendi sageli vajalik lisa (nt KNH progresseerumise tabel, antibiootikumide valik ja annused, osteoporoosi, ATH ja 2. tüüpi diabeedi algoritm) on kirjes kohe pildina näha; kõrgvererõhktõve juures on Medicumi majasisesed riskitabelid. Lisaks on seal valitud tegevusjuhendid, mida ravijuhend.ee-s ei ole (nt „Lähisuhtevägivalla käsitlus perearstiabis“, justdigi.ee), koos lisade piltide ja lühikokkuvõttega. Lisasid kontrollitakse kord kuus ja pilt uueneb, kui allikas muutub.</p>
@@ -1525,7 +1527,10 @@
   function renderHomeBody() {
     const d = state.data;
     const tab = state.tab;
-    const sec = (h, body, extra = '') => `<section class="section${extra}"><h2>${h}</h2>${body}</section>`;
+    const compact = mobile?.matches && tab === 'avaleht';
+    const section = (h, body) => `<section class="section"><h2>${h}</h2>${body}</section>`;
+    const fold = (h, body) => `<details class="topic"><summary>${h}</summary><div class="topic-body">${body}</div></details>`;
+    const sec = compact ? fold : section;
     const funds = d.items.filter((x) => x.t === 'f');
     const order = ['f37', 'lisaks', 'f13'];
     funds.sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
@@ -1570,8 +1575,12 @@
       if (!list.length) return '';
       const uFut = list.filter((x) => x.tul).sort((a, b) => a.alates.localeCompare(b.alates));
       const uPast = list.filter((x) => !x.tul).sort((a, b) => b.alates.localeCompare(a.alates));
-      const uShow = [...uFut, ...uPast.slice(0, 4)];
-      return sec(title, `<p class="hint">${esc(hint)}</p><div class="ulist">`
+      // Väikesel avalehel jäävad ka paljude tulevaste redaktsioonide kõrval näha viimased jõustunud muudatused.
+      const uShow = compact
+        ? [...uFut.filter((x) => !dueChange(x)).slice(0, 2), ...[...uFut.filter(dueChange).reverse(), ...uPast].slice(0, 2)]
+        : [...uFut, ...uPast.slice(0, 4)];
+      const intro = compact ? '' : `<p class="hint">${esc(hint)}</p>`;
+      return section(title, intro + '<div class="ulist">'
         + uShow.map((x) => `<button class="urow${x.tul ? ' fut' : ''}" data-focus="${x._id}"><span class="ud8">${dueChange(x) ? 'alates<br>' : x.tul ? 'jõustub<br>' : ''}${fmtDate(x.alates)}</span><span class="un"><b>${esc(x.n)}</b><small>${esc(uSummary(x))}</small></span></button>`).join('')
         + `</div><div class="actions"><button class="btn" data-filter="u">Kõik muudatused (${uu.length})</button></div>`);
     };
@@ -1649,8 +1658,9 @@
     const quick = [...QB_RAHA, ...QB_NOUD].map(qb).join('');
     const ex = ['holter', 'IGRA', 'HCV', 'jalaortoos', '7115', 'hüpertoonia', '1966', 'haigusleht', 'P21', 'relvaluba', 'meremees', 'nakkushaiguse teatis', 'õe retsept', 'hambaravihüvitis', 'e-konsultatsioon', 'PERH', 'ratastool', 'juhiload', 'residendi puhkus', 'abiarst', 'EEK-2', 'unepäevik', 'koolivaheaeg', 'KNH', 'tonsilliit'];
     const teemaHtml = !tj.length ? '' : sec('Igapäevatöö reeglid', tGroups(allGroups));
-    el.results.innerHTML = `
-      <section id="favorites" class="section" aria-labelledby="fav-title"></section>
+    const changes = muutHtml(() => true, compact ? 'Mis muutus' : 'Mis muutus (seadused ja määrused)',
+      'Jälgitavate seaduste ja määruste viimase aasta jooksul jõustunud ning Riigi Teatajas juba avaldatud tulevased muudatused.');
+    const topics = `
       ${fundsHtml('Rahastus (metoodika § 6)')}
       ${teemaHtml}
       ${rjFeat('Ravijuhendid', true)}
@@ -1658,15 +1668,25 @@
       ${soelHtml}
       ${sec('Kiirvalikud', `<div class="quick">${quick}${msBtn}</div>`)}
       ${linksHtml(['tk-fondid', 'ravijuhend', 'rhk-tehik', 'rhk-sm', 'tk-soodusravimid', 'tk-ekons-erialad', 'ravimiregister', 'raviminfo'])}
-      ${examples(ex)}
-      ${muutHtml(() => true, 'Mis muutus (seadused ja määrused)', 'Jälgitavate seaduste ja määruste viimase aasta jooksul jõustunud ning Riigi Teatajas juba avaldatud tulevased muudatused.')}
-      <section class="section"><h2>Andmete seis</h2><div class="status" id="status"></div></section>
+      ${examples(ex)}`;
+    const help = `
       <section class="section"><h2>Värvid</h2><div class="legend">
         <span><i style="--k:var(--c-f37)"></i>uuringufond 37%</span><span><i style="--k:var(--c-lisaks)"></i>tegevusfond</span><span><i style="--k:var(--c-f13)"></i>teraapiafond 13%</span>
         <span><i style="--k:var(--c-teenus)"></i>muu teenus</span><span><i style="--k:var(--c-abiv)"></i>abivahend</span><span><i style="--k:var(--c-sate)"></i>säte</span><span><i style="--k:var(--c-ks)"></i>kvaliteedisüsteem</span><span><i style="--k:var(--c-lab)"></i>SYNLABi analüüs</span><span><i style="--k:var(--c-ms)"></i>meditsiiniseade</span><span><i style="--k:var(--c-soel)"></i>sõeluuring</span><span><i style="--k:var(--c-muutus)"></i>muudatus (seadused, määrused)</span><span><i style="--k:var(--c-rj)"></i>ravijuhend</span>
         <b class="legend-h">Igapäevatöö reeglid</b><span><i style="--k:var(--c-g-too)"></i>töövõimetus</span><span><i style="--k:var(--c-g-toend)"></i>tervisetõendid, sh juhi tervisenõuded</span><span><i style="--k:var(--c-g-nakk)"></i>nakkushaigused ja vaktsineerimine</span><span><i style="--k:var(--c-g-rav)"></i>ravimid, suunamine ja hüvitised</span><span><i style="--k:var(--c-g-kys)"></i>küsimustikud, päevikud ja patsiendi infolehed</span><span><i style="--k:var(--c-g-tk)"></i>töökorraldus ja nimistu</span><span><i style="--k:var(--c-g-ope)"></i>residendid, praktikandid ja abiarstid</span>
       </div></section>
       ${HOME_INFO}`;
+    const tasks = compact ? ['tvl', 'ekons', 'ravimid', 'teatis'].map((key) => {
+      const t = tj.find((x) => x.k === key);
+      return t ? `<button class="task" data-focus="${t._id}">${esc(t.sn || t.n)}</button>` : '';
+    }).join('') : '';
+    const shortcuts = tasks ? section('Sagedased tööülesanded', `<div class="tasks">${tasks}</div>`) : '';
+    const status = '<div class="status" id="status"></div>';
+    el.results.innerHTML = '<section id="favorites" class="section" aria-labelledby="fav-title"></section>'
+      + (compact
+        ? shortcuts + changes + section('Teemavaldkonnad', `<div class="topics">${topics}</div>`)
+          + fold('Andmete seis ja allikad', status) + fold('Värvid ja kasutamine', help)
+        : topics + changes + section('Andmete seis', status) + help);
     renderStatus();
     renderInstall();
   }
@@ -1721,6 +1741,11 @@
     if (t) t.classList.toggle('ovf', t.scrollWidth - t.clientWidth - t.scrollLeft > 4);
   }
 
+  function setFiltersOpen(open) {
+    el.toggle.setAttribute('aria-expanded', String(open));
+    el.chips.hidden = !!mobile?.matches && !open;
+  }
+
   function renderChips() {
     renderTabs();
     const d = state.data;
@@ -1748,7 +1773,27 @@
       pa: `<label class="chip pa-toggle" title="Väljas: kõik teenused, ka operatsioonid ja haiglateenused"><input type="checkbox" id="pa" ${state.pa ? 'checked' : ''}> Ainult perearstiabi</label>`,
     };
     const keys = TAB_CHIPS[state.tab] || ['all', 's', 'fund', 'q', 'v', 'j', 'g', 'u', 'b', 'a', 'm', 'l', 'k', 'pa'];
-    el.chips.innerHTML = keys.map((k) => CH[k] || '').join('');
+    // Vanemast vahemälust avatud HTML-is näitame uuenduse saabumiseni tavalist filtririda.
+    if (!el.toggle) {
+      el.chips.innerHTML = keys.map((k) => CH[k] || '').join('');
+      return;
+    }
+    const small = !!mobile?.matches;
+    const showScope = small && keys.includes('pa');
+    const scopeFocused = document.activeElement?.id === 'pa';
+    $('#scope').innerHTML = showScope ? CH.pa : '';
+    el.chips.innerHTML = keys.map((k) => showScope && k === 'pa' ? '' : CH[k] || '').join('');
+    $('.filter-bar').hidden = !small || !el.chips.childElementCount;
+    const active = $('#active-filter');
+    const selected = el.chips.querySelector('[aria-pressed="true"]:not([data-filter="all"])');
+    active.hidden = !small || !selected;
+    if (!active.hidden) {
+      const label = selected.firstChild.textContent;
+      active.textContent = label + ' ×';
+      active.setAttribute('aria-label', 'Eemalda filter – ' + label);
+    }
+    setFiltersOpen(false);
+    if (scopeFocused) $('#pa')?.focus({ preventScroll: true });
   }
 
   // ------------------------------------------------------------ sündmused
@@ -1928,8 +1973,23 @@
   function bind() {
     el.q = $('#q'); el.results = $('#results'); el.chips = $('#chips'); el.tabs = $('#tabs');
     if (el.tabs) { el.tabs.addEventListener('scroll', tabsFade, { passive: true }); window.addEventListener('resize', tabsFade); }
+    el.toggle = $('#filters-toggle');
+    el.toggle?.addEventListener('click', () => setFiltersOpen(el.chips.hidden));
+    $('.filters').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobile?.matches && !el.chips.hidden) {
+        setFiltersOpen(false);
+        el.toggle.focus();
+      }
+    });
+    mobile?.addEventListener?.('change', () => {
+      if (!state.data) return;
+      renderChips();
+      if ($('#favorites')) renderHome();
+    });
+    if (!mobile?.matches && document.activeElement === document.body) el.q.focus({ preventScroll: true });
     let deb;
     el.q.addEventListener('input', () => {
+      if (mobile?.matches) setFiltersOpen(false);
       clearTimeout(deb);
       updateClear();
       deb = setTimeout(() => {
@@ -1939,9 +1999,13 @@
         leaveContext(); state.q = el.q.value; state.limit = baseLimit(60); state.open.clear();
         if (hadFilter && state.filter === 'all' && !state.fund) renderChips();
         route();
+        if (mobile?.matches) window.scrollTo(0, 0);
       }, 90);
     });
-    el.q.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+    el.q.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') clearSearch();
+      if (e.key === 'Enter' && mobile?.matches && !e.isComposing) el.q.blur();
+    });
     document.addEventListener('change', (e) => { if (e.target && e.target.id === 'pa') setPa(e.target.checked); });
     $('#clear').addEventListener('click', () => { clearSearch(); el.q.focus(); });
     document.addEventListener('keydown', (e) => {
@@ -1972,6 +2036,12 @@
         if (it.t === 'j' && state.q && !state.open.has(id)) { render(); return; }
         art.outerHTML = row(it, !!art.querySelector('.via'));
         return;
+      }
+      if (mobile?.matches && (t.dataset.fund || t.dataset.filter)) {
+        const fromBar = t.closest('.filters');
+        setFiltersOpen(false);
+        if (fromBar) el.toggle.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
       }
       if (t.dataset.fund) {
         if (state.fund === t.dataset.fund && !state.q.trim()) { goHome(); return; }
