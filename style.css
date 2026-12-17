@@ -535,3 +535,71 @@ details.mkall { margin: 6px 0; }
 details.mkall > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 4px 0; }
 .mksrc { font-style: italic; }
 @media (max-width: 480px) { .mkt table { font-size: 0.74rem; } .mkt th, .mkt td { padding: 3px 4px; } .mkt td.rk { min-width: 4.2em; } }
+
+/* Telefonis jäävad otsing ja selle ulatus nähtavale ka suletud filtritega. */
+.chips[hidden] { display: none; }
+@media (max-width: 640px) {
+  .wrap { padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px)); }
+  .top .wrap { gap: 5px; padding-block: 6px; grid-template-columns: minmax(0, 1fr); }
+  .brand { align-items: center; }
+  .brand-r { gap: 4px 10px; }
+  .install-btn { min-height: 32px; }
+  .search input { min-height: 48px; font-size: 1.05rem; padding: 10px 12px; }
+  .search.has-q input { padding-right: 52px; }
+  .search .clear { width: 44px; height: 44px; padding: 0; right: 3px; border: 0; background: transparent; color: var(--accent); }
+  .search .clear .lbl { display: none; }
+  .filters .wrap { padding-top: 0; }
+  .tabs { margin-bottom: 8px; }
+  .tab, .chip, .btn, .pin-btn { min-height: 44px; }
+  .tab:focus-visible { outline-offset: -3px; }
+  .filter-bar:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+  .filter-bar button { min-height: 44px; font-weight: 500; border-radius: 9px; cursor: pointer; }
+  #filters-toggle {
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 12px;
+    background: var(--surface); color: var(--accent); border: 1px solid var(--accent);
+  }
+  #filters-toggle[aria-expanded="true"], #active-filter { color: var(--accent-ink); background: var(--accent); }
+  #filters-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  #filters-toggle::after, .topic summary::after {
+    content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  #filters-toggle[aria-expanded="true"]::after, .topic[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  #scope:empty { display: none; }
+  #scope .pa-toggle { border: 0; background: transparent; padding: 0; }
+  #pa { width: 18px; height: 18px; }
+  #active-filter { border: 0; padding: 6px 12px; font-size: .88rem; }
+  .chips:not(:empty) { padding-top: 8px; }
+  .chip { max-width: 100%; white-space: normal; }
+  main .wrap { gap: 16px; padding-top: 12px; }
+  main .wrap, .list, .detail, .rules, .pin, .ulist, .qbtn, .pvimgs, .tgroups { grid-template-columns: minmax(0, 1fr); }
+  main, .foot { overflow-wrap: anywhere; }
+  .quick, .funds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); }
+  .summary, .head .meta { align-items: center; }
+  .code[data-copy] { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 9px; }
+  .pin-bar { flex-wrap: wrap; }
+  .status .src { grid-template-columns: 1fr; gap: 2px; }
+  .status .src span:last-child, .ref { white-space: normal; }
+  .tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .task {
+    cursor: pointer; background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 9px;
+    text-align: left; padding: 9px 10px; min-height: 52px; font-size: .92rem; font-weight: 600; line-height: 1.3;
+  }
+  .task:active, .topic summary:active { background: var(--surface-2); }
+  .topics, .topic-body { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .topic { background: var(--surface); border-radius: 9px; border: 1px solid var(--line); }
+  .topic summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 15px 11px 12px; min-height: 48px; font-weight: 600; }
+  .topic summary::-webkit-details-marker { display: none; }
+  .topic summary::after { color: var(--accent); }
+  .topic-body { padding: 0 8px 10px; }
+  .urow { grid-template-columns: 80px minmax(0, 1fr); gap: 6px; font-size: .9rem; line-height: 1.35; }
+  .urow .un { gap: 4px; }
+  .ulist + .actions { margin-top: 8px; }
+}
+@media (max-width: 359px) {
+  .task { padding-inline: 6px; font-size: .86rem; }
+  #filters-toggle { padding-inline: 8px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .top { position: static; }
+}
