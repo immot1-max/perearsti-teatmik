@@ -47,6 +47,14 @@ Valikud salvestatakse selles brauseriprofiilis (`localStorage`, võti `teatmik-f
 | ravijuhend.ee | Kõik RJNK kinnitatud ravijuhendid ja käsitlusjuhendid: kood, kinnitamise ja avaldamise kuupäev, erialad, võtmesõnad (otsingus sünonüümid), lisade otselingid, kogu juhendi PDF ja patsiendijuhend; valitud lisad pildina |
 | Tegevusjuhendid väljaspool ravijuhend.ee-d | „Lähisuhtevägivalla käsitlus perearstiabis“ (IMPACT, TÜ tõenduspõhise praktika keskus, versioon 2.0, 16.10.2026, justdigi.ee): lisade otselingid, lisa 1 (käsitlusalgoritm) ja lisa 2 (edasise abi korraldus) pildina, käsitsi kokkuvõte koos kontrollitud õigusviidetega |
 
+## RHK-10 otsing
+
+Üldotsing näitab kuni kolme vastet. Filtriga „RHK-10“ saab otsida ainult loendist, näiteks `E11`, `E119`, `E11.9`, `astma` või `krooniline neeruhaigus`. „Kopeeri“ kopeerib ainult koodi. Kolmekohaline kood võib olla täpsemate alamkoodidega rühm. Otsing ei kontrolli diagnoosikoodi sobivust raviarvele.
+
+Allikas on [TEHIKu RHK-10 versioon 11.0.0](https://teabekeskus.tehik.ee/et/loendid/rhk10/11.0.0). 37 205 nimetust ja koodi laaditakse eraldi failist `data/rhk.json` esimesel vajadusel. Otsing toimub seadmes. Võrguühenduseta kasutamiseks ava esmalt mõni RHK-10 otsing võrgus, kui brauseris on teatmiku teenindustöötaja aktiivne.
+
+Loendil on eraldi versioon. Uuendamiseks kontrolli [TEHIKu versioone](https://teabekeskus.tehik.ee/et/loendid/rhk10), muuda eraldi harus versiooni ja terviklikkuse kontrolle failides `build/rhk.py` ja `app.js` ning uuenda teste ja vahemälu versiooni. Käivita `python build/rhk.py` või töövoog „RHK-10 loend“ selles harus. Kontrolli erinevusi enne liitmist. Päevane õigusaktide kontroll RHK-10 loendit ei muuda.
+
 ## E-konsultatsiooni kontrollnimekiri
 
 Otsi näiteks „kardioloog e-konsultatsioon“ või vali e-konsultatsiooni teemakaardil eriala. Kaart näitab suunajat, metoodika lisa linki ning õigusaktide viimase kontrolli kuupäeva. Märkeruudud on abiks saatekirja ülevaatamisel. Neid ei salvestata ega saadeta. Eriala vahetus või kaardi sulgemine kustutab märked.

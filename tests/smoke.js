@@ -15,6 +15,7 @@ const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('<sc
 const DATA_RAW = fs.readFileSync(path.join(ROOT, 'data', 'data.json'), 'utf8');
 const VERSION_RAW = fs.readFileSync(path.join(ROOT, 'data', 'version.json'), 'utf8');
 const DATA = JSON.parse(DATA_RAW);
+const RHK_RAW = fs.readFileSync(path.join(ROOT, 'data', 'rhk.json'), 'utf8');
 
 const unhandled = [];
 process.on('unhandledRejection', (e) => unhandled.push(String((e && e.message) || e)));
@@ -46,7 +47,7 @@ async function boot({ search = '', files = {}, storage = {}, clock, mobile = fal
     const key = u.split('?')[0];
     let body = (u.includes('?') ? files[key + '?'] : undefined);
     if (body === undefined) body = files[key];
-    if (body === undefined) body = key === 'data/data.json' ? DATA_RAW : key === 'data/version.json' ? VERSION_RAW : null;
+    if (body === undefined) body = key === 'data/data.json' ? DATA_RAW : key === 'data/version.json' ? VERSION_RAW : key === 'data/rhk.json' ? RHK_RAW : null;
     if (body === null) throw new Error('võrguta: ' + u);
     return { ok: true, json: async () => JSON.parse(body), clone() { return this; } };
   };
@@ -82,6 +83,52 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
   let fail = 0;
   const check = (name, ok, extra = '') => { console.log((ok ? 'OK   ' : 'VIGA ') + name + (extra ? '  ' + extra : '')); if (!ok) fail++; };
   const noErr = (a) => (a.errors.length ? ' vead: ' + a.errors.slice(0, 2).join(' | ') : '');
+
+  // RHK-10 otsing töötab päris TEHIKu loendiga ja ilma kasutaja sisendit edastamata.
+  {
+    const a = await boot({ mobile: true });
+    const get = (s) => a.w.document.querySelector(s);
+    const code = () => get('#rhk li b')?.textContent;
+    const count = () => a.res().querySelectorAll('#rhk li').length;
+    check('RHK-10 loend ei viivita käivitust', !a.requests.includes('data/rhk.json'));
+    a.click(get('.tasks [data-filter="rhk"]'));
+    check('RHK-10 avatakse telefonis otse', !!get('#rhk .examples') && get('#q').placeholder.includes('RHK'));
+    await a.type('e119');
+    check('punktita kood annab täpse vaste', count() === 1 && code() === 'E11.9' && get('#rhk li span').textContent.includes('suhkurtõbi'));
+    let copied;
+    Object.defineProperty(a.w.navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { copied = s; } } });
+    a.click(get('#rhk [data-copy]'));
+    check('kopeeritakse ainult ametlik kood', copied === 'E11.9');
+    await a.type('N18.0');
+    check('kehtetu kood ei anna vastet', !count() && /vastet ei leitud/.test(get('#rhk').textContent));
+    await a.type('neeruhaigus krooniline');
+    check('mitu märksõna suvalises järjekorras', code() === 'N18' && !!get('#rhk [data-copy="N18.3"]'));
+    await a.type('arevushaire');
+    check('otsing täpitähtedeta', !!get('#rhk [data-copy="F41.1"]'));
+    await a.type('diabeet');
+    check('RHK-10 pikem loend ja sünonüüm', count() === 30 && !!get('#rhk [data-copy="E11"]'));
+    a.click(get('#rhk [data-act="rhk-more"]'));
+    check('järgmised RHK-10 vasted', count() === 60);
+    a.click(get('[data-act="all"]'));
+    await a.type('E11');
+    check('üldotsingus on täpne kood esimene ja kuni kolm vastet', code() === 'E11' && count() === 3);
+    a.click(get('#rhk [data-filter="rhk"]'));
+    check('üldotsingust avanevad kõik alamkoodid', count() === 11 && get('#q').value === 'E11');
+    a.click(get('[data-act="all"]'));
+    await a.type('astma');
+    check('üldotsingu nimevaste ja otsingusõna privaatsus', code() === 'J45' && a.requests.filter((u) => u === 'data/rhk.json').length === 1 &&
+      !a.requests.some((url) => /astma|e119|arevushaire/i.test(url)) && !a.w.location.href.includes('astma') && !a.errors.length, noErr(a));
+    await a.type('7049');
+    check('numbriline teenuseotsing jääb eraldi', !get('#rhk') && a.rows() > 0);
+    a.close();
+  }
+  {
+    const a = await boot({ files: { 'data/rhk.json': null } });
+    await a.type('E11.9');
+    check('puuduval loendil on korduskatse ja allikaviide', !!a.res().querySelector('#rhk [data-act="rhk-retry"]') &&
+      !!a.res().querySelector('#rhk a[href^="https://teabekeskus.tehik.ee/"]') && !a.errors.length);
+    a.close();
+  }
 
   // ---------- 1. avaleht ja vahelehed
   for (const tab of ['', '?tab=rahastus', '?tab=noud', '?tab=kys', '?tab=rj']) {
