@@ -543,8 +543,11 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
       field.dispatchEvent(new a.w.Event('change', { bubbles: true }));
     };
     check('eriala tuleb teadlikult valida', panel('select').value === '' && !panel('.ek-list'));
-    let copied = '';
-    Object.defineProperty(a.w.navigator, 'clipboard', { value: { writeText: async (s) => { copied = s; } } });
+    let copied = '', blocked = false;
+    Object.defineProperty(a.w.navigator, 'clipboard', { value: { writeText: async (s) => {
+      if (blocked) throw new Error('Lõikelaud on blokeeritud');
+      copied = s;
+    } } });
     select(cardio);
     check('suunamise tingimused, täpne PDF ja ohutult kuvatud nõuded', panel('.ek-conditions').textContent.includes('B. Teine') &&
       panel('.ek-source a').href === url && !panel('kontroll') && panel('.ek-list').textContent.includes('<kontroll>'));
@@ -552,13 +555,20 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     a.click(panel('input'));
     check('märge jääb ainult avatud vaatesse', panel('input').checked && saved === a.w.localStorage.length);
     a.click(panel('[data-act="ek-copy"]'));
-    check('kopeeritav tühi põhi arvestab eriala', copied.includes('Kardioloog') && copied.includes('EKG') && !copied.includes('kontroll>'));
+    await sleep(0); // Asünkroonne lõikelauatoiming ja tagasiside peavad lõppema enne akna sulgemist.
+    check('kopeeritav tühi põhi arvestab eriala', a.w.document.querySelector('.toast')?.textContent === 'Saatekirja põhi kopeeritud' &&
+      copied.includes('Kardioloog') && copied.includes('EKG') && !copied.includes('kontroll>'));
     a.click(panel('[data-act="ek-reset"]'));
     check('valikute tühjendamine', !panel('input:checked'));
     a.click(panel('input'));
     select(skin);
     check('eriala vahetus eemaldab eelmise valikud ja vanem andmefail suunab PDF-i', !panel('input:checked') && !panel('.ek-conditions') &&
       panel('.note')?.textContent.includes('väljavõte') && /foto/.test(panel('pre').textContent) && !panel('pre').textContent.includes('EKG'));
+    blocked = true;
+    a.click(panel('[data-act="ek-copy"]'));
+    await sleep(0);
+    check('keelatud lõikelauaga avaneb tekst käsitsi kopeerimiseks', panel('.ek-preview').open &&
+      a.w.document.querySelector('.toast')?.textContent.includes('Automaatne kopeerimine ei õnnestunud'));
     const templates = new Set();
     for (let i = 0; i < tb.read.length; i++) {
       select(i);

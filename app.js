@@ -1337,6 +1337,11 @@
     </section>`;
   }
 
+  // Hoia nummerdatud alamtingimused loetavana ka kitsal ekraanil.
+  function ekText(text) {
+    return esc(text).replace(/ (?!$)(?=• |(?:\d+\.){1,3}\d+\.\s|\d+\)\s)/g, '<br>');
+  }
+
   function ekBody(tb, index) {
     const row = tb.read[index];
     if (!row) return '';
@@ -1360,13 +1365,13 @@
       <p class="small">${sourceDate ? 'Õigusaktide viimase kontrolli kuupäev ' + fmtDate(sourceDate) : 'Täieliku kontrolli kuupäev puudub'}.</p>`;
     if (parts) {
       h += `<details class="ek-conditions" open><summary>Näidustused ja suunamise tingimused</summary>
-        ${parts.conditions.map((s) => `<p>${esc(s)}</p>`).join('')}</details>
+        ${parts.conditions.map((s) => `<p>${ekText(s)}</p>`).join('')}</details>
         <p class="small">Automaatne väljavõte lisast. Kontrolli PDF-ist tingimusi, tabeleid ja joonealuseid märkusi. Märgi ainult selle juhtumi puhul asjakohased punktid.</p>`;
     } else {
       h += `<p class="note">${stale ? 'Metoodika redaktsioon võib olla aegunud.' : 'Selles andmeversioonis puudub lisa täpne väljavõte.'} Allpool on abistav meelespea. Kontrolli näidustusi, välistusi ja saatekirja nõudeid kehtivast metoodikast.</p>`;
     }
     h += `<div class="ek-heading"><strong>Saatekirja kontroll</strong><button type="button" class="btn" data-act="ek-reset">Tühjenda valikud</button></div>
-      <div class="ek-list">${tasks.map((s) => `<label><input type="checkbox" autocomplete="off"><span>${esc(s)}</span></label>`).join('')}</div>
+      <div class="ek-list">${tasks.map((s) => `<label><input type="checkbox" autocomplete="off"><span>${ekText(s)}</span></label>`).join('')}</div>
       <p class="small">Märkeruute ei salvestata. Täida põhi terviseinfosüsteemis ja kohanda välju vastavalt lisa nõuetele. Ära sisesta siia patsiendiandmeid.</p>
       <details class="ek-preview"><summary>Vaata saatekirja põhja</summary><pre>${esc(template)}</pre></details>
       <button type="button" class="btn solid" data-act="ek-copy">Kopeeri saatekirja põhi</button>`;
