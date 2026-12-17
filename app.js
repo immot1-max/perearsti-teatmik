@@ -323,6 +323,98 @@
     }
   }
 
+  // Lemmikute loendisse läheb ainult tunnus, kuvatav info tuleb alati avatud andmefailist.
+  const FAV_STORAGE = 'teatmik-favorites-v1';
+  const FAV_TYPES = { s: 'Teenus', b: 'Analüüs', j: 'Teemakaart', g: 'Ravijuhend',
+    v: 'Sõeluuring', q: 'Kvaliteedisüsteem', l: 'Säte', a: 'Abivahend', m: 'Meditsiiniseade' };
+  const FAV_LIMIT = 6;
+  let showAllFavorites = false;
+  function readFavorites() {
+    try {
+      const keys = JSON.parse(localStorage.getItem(FAV_STORAGE));
+      if (Array.isArray(keys)) return new Set(keys.filter((k) => typeof k === 'string'));
+    } catch (e) { /* blokeeritud salvestusruum või vigane vana loend */ }
+    return new Set();
+  }
+  let favorites = readFavorites();
+
+  function favoriteKey(it) {
+    // Sama nime ja koodiga külvid erinevad proovimaterjali poolest. Ära kasuta rea järjekorranumbrit.
+    if (it.t === 'b') return 'b:' + JSON.stringify([it.ab || '', it.n, it.mat || '']);
+    if (it.t === 'a') return 'a:' + JSON.stringify([it.c, it.n]);
+    return stableKey(it);
+  }
+  function starLabel(it) {
+    const name = it.sn || it.n;
+    if (it.t === 'b' && it.mat) return name + ' · ' + it.mat;
+    if (it.t === 's') return it.c + ' · ' + name;
+    return name;
+  }
+  function starButton(it) {
+    if (!FAV_TYPES[it.t]) return '';
+    const on = favorites.has(favoriteKey(it));
+    const action = on ? 'Eemalda lemmikutest' : 'Lisa lemmikutesse';
+    return `<button type="button" class="fav-star" data-fav="${it._id}" aria-pressed="${on}" title="${action}" aria-label="${action} – ${esc(starLabel(it))}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.4 15 8.6 21.8 9.6 16.9 14.4 18 21.1 12 17.9 6 21.1 7.1 14.4 2.2 9.6 9 8.6Z"/></svg></button>`;
+  }
+  function withStar(it, html) {
+    return `<div class="star-card">${html}${starButton(it)}</div>`;
+  }
+  function favoriteCard(it) {
+    const label = it.sn || it.n;
+    let hint = FAV_TYPES[it.t];
+    if (it.t === 's') hint = [it.c, ...(it.f || []).map((k) => FUND_SHORT[k]), fmtEur(it.p)].filter(Boolean).join(' · ');
+    if (it.t === 'b') hint = [it.ab || 'Analüüs', it.mat].filter(Boolean).join(' · ');
+    if (it.t === 'l') hint = srcName(it.src) + ' ' + it.par;
+    if (it.t === 'j') hint = it.g || hint;
+    if (it.t === 'g' && it.kood) hint += ' · ' + it.kood;
+    if (it.al && it.al > todayIso()) hint += ' · jõustub ' + fmtDate(it.al);
+    return withStar(it, `<button type="button" class="qbtn fav-open" data-focus="${it._id}"><b>${esc(label)}</b><small>${esc(hint)}</small></button>`);
+  }
+  function renderFavorites() {
+    const box = $('#favorites');
+    if (!box) return;
+    const items = Array.from(favorites, (key) => state.favoriteItems.get(key)).filter(Boolean);
+    const missing = favorites.size - items.length;
+    if (items.length <= FAV_LIMIT) showAllFavorites = false;
+    const visible = showAllFavorites ? items : items.slice(0, FAV_LIMIT);
+    const more = items.length > FAV_LIMIT ? `<button type="button" class="btn" data-act="fav-more" aria-expanded="${showAllFavorites}" aria-controls="fav-list">${showAllFavorites ? 'Näita vähem' : 'Näita kõiki (' + items.length + ')'}</button>` : '';
+    box.innerHTML = `<div class="fav-heading"><h2 id="fav-title">Minu lemmikud</h2>${more}</div>`
+      + (items.length ? `<div id="fav-list" class="quick">${visible.map(favoriteCard).join('')}</div>` : '')
+      + (missing ? `<p class="hint">Praegusest andmefailist puudub ${missing} ${missing === 1 ? 'lemmik' : 'lemmikut'}.</p>` : '')
+      + (!favorites.size ? '<p class="hint">Vajuta kirje juures tärni ☆, et see siin brauseris avalehele lisada.</p>' : '');
+  }
+
+  function syncFavorites() {
+    for (const button of document.querySelectorAll('[data-fav]')) {
+      const it = state.data.items[Number(button.dataset.fav)];
+      const on = favorites.has(favoriteKey(it));
+      if (String(on) === button.getAttribute('aria-pressed')) continue;
+      const action = on ? 'Eemalda lemmikutest' : 'Lisa lemmikutesse';
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', action + ' – ' + starLabel(it));
+      button.title = action;
+    }
+    renderFavorites();
+  }
+  function toggleFavorite(button) {
+    const it = state.data.items[Number(button.dataset.fav)];
+    if (!it || !FAV_TYPES[it.t]) return;
+    const key = favoriteKey(it);
+    const removed = favorites.delete(key);
+    if (!removed) favorites = new Set([key, ...favorites]);
+    let message = removed ? 'Lemmikutest eemaldatud' : 'Lisatud avalehe lemmikutesse';
+    try { localStorage.setItem(FAV_STORAGE, JSON.stringify([...favorites])); }
+    catch (e) { message = 'Brauser ei lubanud salvestada. Muudatus kehtib lehe sulgemiseni.'; }
+    const index = [...document.querySelectorAll('#favorites [data-fav]')].indexOf(button);
+    syncFavorites();
+    if (index >= 0) {
+      const rest = document.querySelectorAll('#favorites [data-fav]');
+      (rest[index] || rest[index - 1] || el.q).focus({ preventScroll: true });
+    }
+    toast(message);
+  }
+
   function setData(data) {
     const prevKeys = state.data && state.data !== data ? state.keys : null;
     state.data = data;
@@ -460,6 +552,10 @@
     }
     state.keys = keys;
     state.idOf = idOf;
+    state.favoriteItems = new Map();
+    for (const it of items) {
+      if (FAV_TYPES[it.t]) state.favoriteItems.set(favoriteKey(it), it);
+    }
     if (prevKeys) {
       // Andmed uuenesid, kui rakendus oli lahti: avatud kirjed leitakse uuest andmefailist püsiva võtme järgi.
       const move = (id) => { const n = id == null ? null : idOf.get(prevKeys[id]); return n == null ? null : n; };
@@ -852,7 +948,8 @@
     }
     if (!open && !opt.pin) head += topicExcerpt(it, opt.terms);
     const toggle = opt.pin ? 'data-act="pin-toggle"' : `data-open="${it._id}"`;
-    return `<article class="row ${it._cls}"><button class="head" ${toggle} aria-expanded="${open}">${head}</button>${open ? `<div class="detail">${detail(it)}</div>` : ''}</article>`;
+    const star = starButton(it);
+    return `<article class="row ${it._cls}${star ? ' has-star' : ''}"><button class="head" ${toggle} aria-expanded="${open}">${head}</button>${star}${open ? `<div class="detail">${detail(it)}</div>` : ''}</article>`;
   }
 
   // ------------------------------------------------------------ mis muutus
@@ -1409,6 +1506,7 @@
         <p>Otsi nimetuse, koodi, lühendi või argisõnaga (nt „holter“, „TSH“, „6417“). Täpitähti pole vaja. Koodil klõpsates kopeerub see.</p>
         <p>Vahelehed „Rahastus“, „Seadused ja nõuded“, „Küsimustikud ja infolehed“ ning „Ravijuhendid“ näitavad avalehe sisust ühe osa ja selle osa kategooriad; „Avaleht“ näitab kõike. Otsing hõlmab kõiki vahelehti. Valitud kategooria ja fond piiravad tulemusi. Otsinguteksti aadressile ei lisata. Vahelehe aadressi (nt lõpuga ?tab=rahastus) saab kolleegile saata.</p>
         <p>Kui avad kirje (nt „Hüpertooniatõbi“ avalehelt või „Diabeet II“ kvaliteedisüsteemi loetelust) ja otsid seejärel koodi või valid kategooria, tulevad vasted kõigist kategooriatest üles ja avatud kirje jääb lahtisena nende alla, nii et selle koode saab järjest edasi klõpsata. „Peida“ teeb selle üherealiseks, „Sulge“ eemaldab. Otsingu tühjendamine (× või Esc) viib tagasi sinna, kus kirje oli avatud, nupp „←“ avalehele või vahelehele, kust kirje avati.</p>
+        <p>Kirje tärn lisab selle avalehele „Minu lemmikud“. Uusim valik on eespool. Uuesti vajutades eemaldad lemmiku. Lemmikud on nähtavad selle brauseriprofiili kasutajatele ja kaovad saidi andmete kustutamisel.</p>
         <p>Laborianalüüsi saab otsida SYNLABi nime või lühendiga (nt „IGRA“, „HCV“). Vastes on Tervisekassa kood ja see, kas analüüs kuulub perearsti fondi. Koodi avades on näha kõik selle koodi alla kuuluvad SYNLABi analüüsid.</p>
         <p>Sünniaasta otsing (nt „1966“) näitab, millise rinna-, emakakaela- või soolevähi sõeluuringu sihtrühma inimene sel aastal kuulub. Sünniaastad tulevad terviseportaalist ja neid kontrollitakse kord kuus.</p>
         <p>„Mis muutus“ (avalehe lõpus) näitab iga jälgitava seaduse ja määruse viimase aasta jooksul jõustunud ja juba avaldatud tulevasi redaktsioone: uued ja kadunud koodid, hinnamuutused, fondide koodid ning muutunud sätete varasem ja uus sõnastus (muutunud sõnad on esile tõstetud).</p>
@@ -1422,6 +1520,7 @@
       </section>`;
   function renderHome() {
     renderHomeBody();
+    renderFavorites();
   }
   function renderHomeBody() {
     const d = state.data;
@@ -1433,7 +1532,7 @@
     const q = (src, par) => d.items.find((x) => x.t === 'l' && x.src === src && x.par === par);
     const qb = ([cls, src, par, t, sub]) => {
       const it = q(src, par);
-      return it ? `<button class="qbtn ${cls}" data-focus="${it._id}"><b>${esc(t)}</b><small>${esc(srcName(src))} ${esc(par)} · ${esc(sub)}</small></button>` : '';
+      return it ? withStar(it, `<button class="qbtn ${cls}" data-focus="${it._id}"><b>${esc(t)}</b><small>${esc(srcName(src))} ${esc(par)} · ${esc(sub)}</small></button>`) : '';
     };
     const QB_RAHA = [
       ['sate', 'ttl', '§ 2', 'Pearaha', 'Piirhinnad vanuse ja haiguskoormuse järgi'],
@@ -1456,10 +1555,10 @@
       ['§ 5', 'Juhi tervisetõend, 2. grupp', 'C, D, takso, alarmsõiduk, tramm, sõiduõpetaja · § 5, § 6'],
     ].map(([par, t, sub]) => {
       const it = q('mootorsoidukijuht', par);
-      return it ? `<button class="qbtn juhi" data-focus="${it._id}"><b>${esc(t)}</b><small>${esc(sub)}</small></button>` : '';
+      return it ? withStar(it, `<button class="qbtn juhi" data-focus="${it._id}"><b>${esc(t)}</b><small>${esc(sub)}</small></button>`) : '';
     }).join('');
     const tj = d.items.filter((x) => x.t === 'j');
-    const tCard = (x) => `<button class="qbtn teema" data-focus="${x._id}"><b>${esc(x.sn)}</b><small>${x.n !== x.sn ? esc(x.n) + ' · ' : ''}${x.al && x.al > todayIso() ? 'jõustub ' + fmtDate(x.al) + ' · ' : ''}${(x.r || []).length} punkti${(x.e || []).length ? ' · ⚠ ' + x.e.length : ''}</small></button>`;
+    const tCard = (x) => withStar(x, `<button class="qbtn teema" data-focus="${x._id}"><b>${esc(x.sn)}</b><small>${x.n !== x.sn ? esc(x.n) + ' · ' : ''}${x.al && x.al > todayIso() ? 'jõustub ' + fmtDate(x.al) + ' · ' : ''}${(x.r || []).length} punkti${(x.e || []).length ? ' · ⚠ ' + x.e.length : ''}</small></button>`);
     const tGroups = (gs) => `<div class="tgroups">` + gs.map((g) => `<div class="tgroup ${tgCls(g)}"><h3>${esc(g)}</h3><div class="quick">`
       + (g === 'Tervisetõendid' ? juhiBtns : '')
       + tj.filter((x) => x.g === g).map(tCard).join('') + '</div></div>').join('') + '</div>';
@@ -1486,11 +1585,11 @@
     const sv = d.items.filter((x) => x.t === 'v');
     const sy0 = soelYear();
     const soelHtml = !sv.length ? '' : sec(`Vähi sõeluuringud ${sy0}`, `<div class="soel">`
-      + sv.map((v) => `<button class="srow" data-focus="${v._id}"><span class="sn"><b>${esc(v.sn)}</b><small>${v.sy ? `${esc(v.kes || '')} · ${esc(ageRange(v))} · ${esc(intText(v))}` : esc(ageRange(v))}</small></span>${v.sy ? `<span class="sy">${v.sy.join(' ')}</span>` : `<span class="sy txt">${esc(v.lyh || '')}</span>`}</button>`).join('')
+      + sv.map((v) => withStar(v, `<button class="srow" data-focus="${v._id}"><span class="sn"><b>${esc(v.sn)}</b><small>${v.sy ? `${esc(v.kes || '')} · ${esc(ageRange(v))} · ${esc(intText(v))}` : esc(ageRange(v))}</small></span>${v.sy ? `<span class="sy">${v.sy.join(' ')}</span>` : `<span class="sy txt">${esc(v.lyh || '')}</span>`}</button>`)).join('')
       + `</div><p class="hint">Sisesta otsingusse sünniaasta (nt 1966): näed, millise sõeluuringu sihtrühma inimene ${sy0}. aastal kuulub.</p>`
       + (currentYear() > sy0 ? `<p class="note">Teatmikus on veel ${sy0}. aasta sihtrühmad.</p>` : ''));
     const ksCards = d.items.filter((x) => x.t === 'q').sort((a, b) => KS_ORDER.indexOf(a.cat) - KS_ORDER.indexOf(b.cat))
-      .map((x) => `<button class="qbtn ks" data-focus="${x._id}"><b>${esc(x.k === 'ylevaade' ? 'Ülevaade ja lisatasud' : x.sn)}</b><small>${esc(KS_CAT[x.cat])}${ksValue(x) ? ' · ' + esc(ksValue(x)) : ''} · ${esc(x.par)}</small></button>`).join('');
+      .map((x) => withStar(x, `<button class="qbtn ks" data-focus="${x._id}"><b>${esc(x.k === 'ylevaade' ? 'Ülevaade ja lisatasud' : x.sn)}</b><small>${esc(KS_CAT[x.cat])}${ksValue(x) ? ' · ' + esc(ksValue(x)) : ''} · ${esc(x.par)}</small></button>`)).join('');
     const ksHtml = sec('Kvaliteedisüsteem (metoodika § 8)', `<div class="quick">${ksCards}</div>`);
     const fundsHtml = (title) => sec(title, `<div class="funds">
         ${funds.map((f) => `<button class="fund ${f.k}" data-fund="${f.k}"><strong>${esc(f.n)}</strong><span>${fundHelp(f.k, false, true)}</span><span class="cnt">${f.cnt} teenust · ${esc(f.par)}</span></button>`).join('')}
@@ -1498,7 +1597,7 @@
     const tabHint = (txt) => `<p class="tabhint">${esc(txt)} Otsing otsib alati kõigist andmetest.</p>`;
     const rjAll = d.items.filter((x) => x.t === 'g');
     const linkBtn = (id) => { const x = linkBy(id); return x ? `<a class="btn" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a>` : ''; };
-    const rjCard = (x) => `<button class="qbtn rj" data-focus="${x._id}"><b>${esc(x.sn)}</b><small>${esc([...(x.pv || []).filter((p) => !p.peida).map((p) => (p.n.match(/^Lisa \d+/) || [p.n])[0] + ' pildina'), x.mk ? (x.mk.lyh || 'tabel') : ''].filter(Boolean).join(', '))}${x.kood ? ' · ' + esc(x.kood) : ''}</small></button>`;
+    const rjCard = (x) => withStar(x, `<button class="qbtn rj" data-focus="${x._id}"><b>${esc(x.sn)}</b><small>${esc([...(x.pv || []).filter((p) => !p.peida).map((p) => (p.n.match(/^Lisa \d+/) || [p.n])[0] + ' pildina'), x.mk ? (x.mk.lyh || 'tabel') : ''].filter(Boolean).join(', '))}${x.kood ? ' · ' + esc(x.kood) : ''}</small></button>`);
     const rjFeat = (title, more) => (!rjAll.length ? '' : sec(title, `<div class="quick">${rjAll.filter((x) => x.sn).map(rjCard).join('')}</div>`
       + `<div class="actions rjact">${more ? `<button class="btn solid" data-tab="rj">Kõik ravijuhendid (${rjAll.length})</button>` : ''}${linkBtn('rj-pj')}${linkBtn('abr')}</div>`
       + '<p class="hint">Otsi juhendi nime, teema või lisa sisu järgi (nt „tonsilliit“, „KNH“, „SCORE2“). Juhendi kirjes on kood, kuupäevad, lisade otselingid ja patsiendijuhend.</p>'));
@@ -1551,6 +1650,7 @@
     const ex = ['holter', 'IGRA', 'HCV', 'jalaortoos', '7115', 'hüpertoonia', '1966', 'haigusleht', 'P21', 'relvaluba', 'meremees', 'nakkushaiguse teatis', 'õe retsept', 'hambaravihüvitis', 'e-konsultatsioon', 'PERH', 'ratastool', 'juhiload', 'residendi puhkus', 'abiarst', 'EEK-2', 'unepäevik', 'koolivaheaeg', 'KNH', 'tonsilliit'];
     const teemaHtml = !tj.length ? '' : sec('Igapäevatöö reeglid', tGroups(allGroups));
     el.results.innerHTML = `
+      <section id="favorites" class="section" aria-labelledby="fav-title"></section>
       ${fundsHtml('Rahastus (metoodika § 6)')}
       ${teemaHtml}
       ${rjFeat('Ravijuhendid', true)}
@@ -1847,9 +1947,21 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === '/' && document.activeElement !== el.q) { e.preventDefault(); el.q.focus(); el.q.select(); }
     });
+    window.addEventListener('storage', (e) => {
+      if (e.key !== FAV_STORAGE && e.key !== null) return;
+      favorites = readFavorites();
+      if (state.favoriteItems) syncFavorites();
+    });
     document.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-tab],[data-copy],[data-open],[data-fund],[data-filter],[data-q],[data-focus],[data-goto],[data-act],[data-labs-all],[data-ms-all],[data-uall]');
+      const t = e.target.closest('[data-fav],[data-tab],[data-copy],[data-open],[data-fund],[data-filter],[data-q],[data-focus],[data-goto],[data-act],[data-labs-all],[data-ms-all],[data-uall]');
       if (!t || !state.data) return;
+      if (t.hasAttribute('data-fav')) { toggleFavorite(t); return; }
+      if (t.dataset.act === 'fav-more') {
+        showAllFavorites = !showAllFavorites;
+        renderFavorites();
+        $('#favorites [data-act="fav-more"]')?.focus({ preventScroll: true });
+        return;
+      }
       if (t.dataset.tab) { state.tab = t.dataset.tab; goHome(); return; }
       if (t.dataset.copy) { e.stopPropagation(); e.preventDefault(); copy(t.dataset.copy); return; }
       if (t.dataset.open) {

@@ -191,6 +191,86 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     a.close();
   }
 
+  // Lemmikud eri vaadetes, andmevahetus ning piiratud salvestusruum.
+  {
+    const key = 'teatmik-favorites-v1';
+    const a = await boot({ storage: { [key]: 'katkine JSON' } });
+    const favList = (app) => [...app.res().querySelectorAll('#favorites .fav-open')];
+    const topic = a.res().querySelector('.qbtn.teema[data-focus]');
+    const topicId = topic.dataset.focus;
+    const topicStar = topic.parentElement.querySelector('[data-fav]');
+    a.click(topicStar.querySelector('path'));
+    check('tärn ei ava kaarti ja näitab valitud olekut', a.param('k') == null && topicStar.getAttribute('aria-pressed') === 'true' &&
+      favList(a)[0]?.dataset.focus === topicId && !topic.contains(topicStar));
+    a.click(favList(a)[0]);
+    const full = a.res().querySelector('article .fav-star');
+    check('lemmik avab õige kaardi', a.param('k') === 'j:' + DATA.items[topicId].k && full.getAttribute('aria-pressed') === 'true');
+    a.click(full);
+    check('täisvaatest eemaldamine ei sulge kaarti', full.getAttribute('aria-pressed') === 'false' && !!a.res().querySelector('.detail'));
+    await a.back();
+    check('viimase eemaldamine taastab avalehe juhise', !favList(a).length && !!a.res().querySelector('#favorites .hint'));
+    const stars = [...a.res().querySelectorAll('.qbtn.teema + [data-fav]')].slice(0, 7);
+    stars.forEach(a.click);
+    const more = a.res().querySelector('[data-act="fav-more"]');
+    check('ees on kuus viimast valikut', favList(a).length === 6 && favList(a)[0].dataset.focus === stars[6].dataset.fav && !!more);
+    a.click(more);
+    check('kõik lemmikud avanevad', favList(a).length === 7);
+    a.click(a.res().querySelector('#favorites [data-fav]'));
+    check('avalehelt eemaldamine muudab ka algse tärni', favList(a).length === 6 && stars[6].getAttribute('aria-pressed') === 'false');
+    a.w.localStorage.removeItem(key);
+    a.w.dispatchEvent(new a.w.StorageEvent('storage', { key }));
+    check('teise akna muudatus tühjendab nimekirja', !favList(a).length);
+    const guide = a.res().querySelector('.qbtn.rj + [data-fav]');
+    a.click(guide);
+    const guideKey = 'g:' + DATA.items[guide.dataset.fav].k;
+    await a.type('6417');
+    a.click(a.res().querySelector('article.row .fav-star'));
+    await a.type('IGRA');
+    const lab = a.res().querySelector('article.row.lab .fav-star');
+    a.click(lab);
+    const stored = a.w.localStorage.getItem(key);
+    const saved = JSON.parse(stored);
+    check('teenus, analüüs ja juhend salvestuvad tunnustena', saved.length === 3 && saved.includes('s:6417') &&
+      saved.includes(guideKey) && saved.some((x) => x.startsWith('b:')) && !a.errors.length, noErr(a));
+    a.close();
+
+    const fresh = JSON.parse(DATA_RAW);
+    fresh.items.unshift({ t: 'k', id: 'nihutus', n: 'Uus link', u: 'https://example.org/' });
+    fresh.items.find((x) => x.t === 's' && x.c === '6417').n = 'Uuendatud teenus';
+    fresh.meta.fingerprint = 'lemmikute-uuendus';
+    const b = await boot({ storage: { [key]: stored }, files: {
+      'data/version.json': JSON.stringify(fresh.meta), 'data/data.json?': JSON.stringify(fresh),
+    } });
+    check('uuesti avades ja uuendamisel säilivad valikud ning muutub nimetus', favList(b).length === 3 &&
+      favList(b)[1].textContent.includes('Uuendatud teenus') && !b.errors.length, noErr(b));
+    b.click(favList(b)[1]);
+    check('pärast järjekorra muutust avatakse ikka õige kood', b.param('k') === 's:6417');
+    b.close();
+
+    // Samad nimetused ja koodid, erinev proovimaterjal. Testandmed ei sõltu hinnakirja järjestusest.
+    const demo = JSON.parse(DATA_RAW);
+    const sample = demo.items.find((x) => x.t === 'b');
+    for (const mat of ['Materjal A', 'Materjal B']) demo.items.unshift({ ...sample, ab: null, n: 'Katsekülv', mat });
+    const demoBoot = (storage) => boot({ storage, files: { 'data/data.json': JSON.stringify(demo), 'data/version.json': null } });
+    const before = await demoBoot({});
+    await before.type('katsekülv');
+    before.click(before.res().querySelector('article.lab .fav-star'));
+    const sampleFav = before.w.localStorage.getItem(key);
+    before.close();
+    [demo.items[0], demo.items[1]] = [demo.items[1], demo.items[0]];
+    const after = await demoBoot({ [key]: sampleFav });
+    check('sama nimega analüüsi eristab proovimaterjal ka võrguta', favList(after)[0]?.dataset.focus === '1' &&
+      favList(after)[0].textContent.includes('Materjal B') && !after.errors.length);
+    after.close();
+
+    const c = await boot();
+    Object.defineProperty(c.w.Storage.prototype, 'setItem', { value() { throw new Error('puudub kirjutusõigus'); } });
+    c.click(c.res().querySelector('.qbtn.teema + [data-fav]'));
+    check('keelatud salvestusruumiga toimib ajutine lemmik', favList(c).length === 1 &&
+      c.w.document.querySelector('.toast').textContent.includes('ei lubanud') && !c.errors.length);
+    c.close();
+  }
+
   // ---------- 6. ajalugu: tagasiliikumine ja otselingid
   {
     const a = await boot();
