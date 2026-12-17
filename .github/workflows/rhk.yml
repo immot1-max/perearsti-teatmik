@@ -1,0 +1,29 @@
+name: RHK-10 loend
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/rhk-otsing]
+    paths: ["build/rhk.py", ".github/workflows/rhk.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  rhk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r build/requirements.txt
+      - run: python build/rhk.py
+      - name: Salvesta kontrollitud loend samasse harusse
+        run: |
+          git add data/rhk.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "teatmiku-robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Uuenda TEHIKu RHK-10 otsinguindeksit"
+          git push
