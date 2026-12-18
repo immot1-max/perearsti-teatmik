@@ -1,4 +1,4 @@
-# Andmete uuendus 17.12.2026
+# Andmete uuendus 18.12.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
@@ -26,7 +26,7 @@
 - Võlaõigusseadus: [104122026017](https://www.riigiteataja.ee/akt/104122026017) kehtib alates 14.12.2026; tulevikus jõustub: [104122026018](https://www.riigiteataja.ee/akt/104122026018) alates 01.01.2027, [104122026019](https://www.riigiteataja.ee/akt/104122026019) alates 01.02.2027, [104122026020](https://www.riigiteataja.ee/akt/104122026020) alates 01.03.2029
 - Immuniseerimiskava: [115072026005](https://www.riigiteataja.ee/akt/115072026005) kehtib alates 18.07.2026; tulevikus jõustub: [111072026171](https://www.riigiteataja.ee/akt/111072026171) alates 01.01.2028
 - Immuniseerimise korraldamise nõuded: [123052023016](https://www.riigiteataja.ee/akt/123052023016) kehtib alates 26.05.2023; tulevikus jõustub: [111072026170](https://www.riigiteataja.ee/akt/111072026170) alates 01.01.2028
-- Ravimite väljakirjutamine ja apteekidest väljastamine: [107072026011](https://www.riigiteataja.ee/akt/107072026011) kehtib alates 10.07.2026; tulevikus jõustub: [115122026003](https://www.riigiteataja.ee/akt/115122026003) alates 18.12.2026, [115122026004](https://www.riigiteataja.ee/akt/115122026004) alates 01.01.2027
+- Ravimite väljakirjutamine ja apteekidest väljastamine: [115122026003](https://www.riigiteataja.ee/akt/115122026003) kehtib alates 18.12.2026 **(uus redaktsioon)**; tulevikus jõustub: [115122026004](https://www.riigiteataja.ee/akt/115122026004) alates 01.01.2027
 - Meremehe ja mereõppeasutusse õppima asuja tervisenõuded ja tervisekontroll: [115122021011](https://www.riigiteataja.ee/akt/115122021011) kehtib alates 18.12.2021
 - Tervishoiuteenuse osutamisel osalevad isikud ja tervise infosüsteemile juurdepääsu ulatus: [120032026005](https://www.riigiteataja.ee/akt/120032026005) kehtib alates 01.04.2026
 - Päästeseadus (vabatahtlik päästja ja abidemineerija): [130062026023](https://www.riigiteataja.ee/akt/130062026023) kehtib alates 01.10.2026
@@ -50,6 +50,7 @@
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
+- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
