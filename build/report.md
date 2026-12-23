@@ -1,4 +1,4 @@
-# Andmete uuendus 22.12.2026
+# Andmete uuendus 23.12.2026
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
@@ -48,9 +48,15 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-21); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: perearstiabi rahastamise lepingud (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: perearstide juhendid ja taotlused (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: IT juhendid, raviarvete saatmine (raviarvete reeglid, teenuse kirjeldus, lepingu erialad) (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: IT juhendid, visiidi- ja voodipäevatasud (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: soodusravimid (kehtiv ravimite loetelu, piirhinnad, kokkuvõtlik tabel) (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-12-22); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
+- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
