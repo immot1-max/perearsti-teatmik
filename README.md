@@ -97,6 +97,14 @@ Tervishoiuteenuste loetelu antakse aasta jooksul välja uue aktina (2026. aastal
 
 Rakendus kontrollib iga avamise ajal, kas uuem andmeversioon on olemas, ja laeb selle alla. Uuenduse korral kontrollitakse versiooni tunnust ja ehitusaega enne kuupäeva salvestamist. Võrguta kasutatakse viimati laaditud andmeid. Avatud rakendus kontrollib uut versiooni ka päeva vahetumisel ja üldjuhul kuue tunni järel. Kui uuendus jäi pooleli või mõni redaktsioon on aegunud, korratakse kontrolli 15 minuti järel.
 
+### Uue redaktsiooni jõustumine
+
+- **Eelproov** (`build/eelproov.py`): kui andmed muutusid, ehitab töövoog need ajutises kaustas ka järgmise jõustumispäeva seisuga ja kontrollib väravat ning rakendust. Tulemus on teate „Teatmiku andmed uuenesid“ lõpus; vea korral avaneb eraldi teade „Teatmiku eelproov leidis vea“. Käsitsi: `python build/eelproov.py --kuupaev 2027-01-01`.
+- **Asendusakt:** teenuste loetelu antakse tavaliselt välja uue määrusena. Ehitaja leiab selle vana akti kehtetuks tunnistamise märke kaudu juba enne jõustumist, näitab muutusi vaates „Mis muutus“ ja hoiab teksti vahemälus, et Riigi Teataja tõrge jõustumise päeval ehitust ei peataks.
+- **Viited loetelule:** teemakaartide viited on kirjutatud redaktsiooni `viitealus` järgi (`build/sources.json`). Uues loetelus otsitakse paragrahvile ja lõikele vaste sisu järgi. Kui aruanne teatab nihkest, kontrolli viited üle, paranda need failis `build/teemad.json` ja uuenda `viitealus`.
+- **Põhikoodide kontroll** on aruande alguses: fondi ja SYNLABi koodid, mida loetelus ei ole, aegunud redaktsioonid ning loetelust vanem Toru.
+- **Allika väli `jargmine`** (`build/teemad.json`): ette avaldatud uue aasta fail, mis võetakse kasutusele oma kuupäevast.
+
 ## Toru uuendamine
 
 Toru toorfaili repos ei hoita, sest repo on avalik. Repos on ainult sellest tehtud väljavõte `build/toru/toru_valjavote.json` (kood, nimetus, hind, kehtivus ja liik kolme viimase perioodi kohta). Uue Toru faili saab lisada kahel viisil:

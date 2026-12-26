@@ -84,7 +84,11 @@
     if (short && FUND_HELP_SHORT[k]) {
       return esc(FUND_HELP_SHORT[k]) + (fi && fi.cond ? `; ainult kui teenust osutab perearsti enda ettevõte (${esc(lgPar(fi.cond.par))}).` : '.');
     }
-    let h = esc(FUND_HELP[k] || '');
+    // Teraapiafondi sisu loetakse fondi tabelist (sis); ilma selleta (vanem andmefail) kasutatakse püsiteksti.
+    const what = fi && fi.sis && fi.sis.length ? fi.sis : null;
+    let h = esc(what
+      ? `${what[0][0].toUpperCase()}${what.slice(0, -1).join(', ').slice(1) || what[0].slice(1)}${what.length > 1 ? ' ja ' + what[what.length - 1] : ''} kuni ${fi.pct}% ulatuses nimistu pearahadeks arvestatud summast aastas.`
+      : FUND_HELP[k] || '');
     if (fi && fi.cond) {
       h += ` ${esc(FUND_COND)}` + (links
         ? ` <a href="${esc(fi.cond.url)}" target="_blank" rel="noopener">metoodika ${esc(lgPar(fi.cond.par))} ↗</a>`
@@ -92,6 +96,13 @@
     }
     return h;
   }
+  // Tärniga koodid: tingimus sõltub fondist (metoodika § 6 lg 1⁴ uuringufond, lg 5³ tegevusfond). Vanemas andmefailis on ainult fn ja starRule.
+  function starsOf(it) {
+    const m = state.data.meta;
+    if (m.starRules) return (it.st || []).map((f) => m.starRules[f]).filter(Boolean);
+    return it.fn && m.starRule ? [{ s: m.starRule }] : [];
+  }
+  const starShort = (r) => (/S00–S09/.test(r.s) ? '* ainult S00–S09' : /kliiniline psühholoog/i.test(r.s) ? '* ainult keskuse kliiniline psühholoog' : '* eritingimus');
   // Pearaha arvel tasutav uuring (metoodika § 5 lg 3, nt glükoos 66101): § 6 fondides ei ole, kuid sisaldub pearahas.
   const phBadge = (x) => (x && x.ph ? `<span class="badge ph" title="Tervisekassa tasub pearaha arvel (metoodika ${esc(x.ph.par)})">Pearaha ${esc(x.ph.par)}</span>` : '');
   // Vormi läheb ainult avaliku kaardi tunnus. Otsingutekst jääb sellesse aknasse.
@@ -115,7 +126,8 @@
     if (/^(YKM|KKM|RAVIM|INS|RES)/.test(p)) return 'mat';
     return 'muu';
   }
-  const isDoctor = (rc) => /^PER01\d\d$/i.test(rc || '');
+  // Psühholoog ja füüsik on lisas arstide koodirühmas (PER01…), kuid ei ole arstid.
+  const isDoctor = (rc, name) => /^PER01\d\d$/i.test(rc || '') && !/psühholoog|füüsik/i.test(name || '');
   const fmtMin = (v) => v.toLocaleString('et-EE', { maximumFractionDigits: 2 });
   const KS_CAT = { ylevaade: 'Ülevaade', ennetus: 'Ennetus', krooniline: 'Kroonilised haiged', jalgimine: 'Jälgimisindikaatorid', lisapadevus: 'Erialane lisapädevus', soeluuring: 'Sõeluuringud' };
   const KS_ORDER = ['ylevaade', 'ennetus', 'krooniline', 'jalgimine', 'lisapadevus', 'soeluuring'];
@@ -937,7 +949,7 @@
     let html = '';
     const fundItem = state.fund ? state.data.items.find((x) => x.t === 'f' && x.k === state.fund) : null;
     if (fundItem) {
-      html += `<div class="row ${fundItem.k}"><div class="detail" style="border-top:0"><div class="text"><p><strong>${esc(fundItem.n)}</strong> · metoodika ${esc(fundItem.par)}</p><p>${fundHelp(fundItem.k, true)}</p>${state.data.meta.starRule && fundItem.k === 'f37' ? `<p>* ${esc(state.data.meta.starRule)}</p>` : ''}</div><div class="actions"><a href="${esc(fundItem.url)}" target="_blank" rel="noopener">Säte Riigi Teatajas ↗</a>${(() => { const ft = state.data.items.find((x) => x.t === 'k' && x.id === 'tk-fondid'); return ft ? `<a href="${esc(ft.u)}" target="_blank" rel="noopener">Fondide täitmised ↗</a>` : ''; })()}</div></div></div>`;
+      html += `<div class="row ${fundItem.k}"><div class="detail" style="border-top:0"><div class="text"><p><strong>${esc(fundItem.n)}</strong> · metoodika ${esc(fundItem.par)}</p><p>${fundHelp(fundItem.k, true)}</p>${((r) => (r ? `<p>* ${esc(r)}</p>` : ''))(state.data.meta.starRules ? (state.data.meta.starRules[fundItem.k] || {}).s : fundItem.k === 'f37' && state.data.meta.starRule)}</div><div class="actions"><a href="${esc(fundItem.url)}" target="_blank" rel="noopener">Säte Riigi Teatajas ↗</a>${(() => { const ft = state.data.items.find((x) => x.t === 'k' && x.id === 'tk-fondid'); return ft ? `<a href="${esc(ft.u)}" target="_blank" rel="noopener">Fondide täitmised ↗</a>` : ''; })()}</div></div></div>`;
     }
     const yCard = q && !state.fund && (state.filter === 'all' || state.filter === 'v') ? birthYearCard(norm(q).split(' ')) : '';
     html += yCard;
@@ -1005,7 +1017,7 @@
       const ks = (it.ks || []).map((k) => state.qByKey[k]).filter(Boolean).map((qq) => `<span class="badge ks" data-focus="${qq._id}">${esc(ksPrefix(qq))}: ${esc(qq.sn)}</span>`).join('');
       const codes = (it.c || []).map(([c, x]) => `<span class="code" data-copy="${esc(c)}" title="Kopeeri TK kood">${esc(c)}${x > 1 ? ' ×' + x : ''}</span>`).join('');
       head = `<span class="name">${hl(it.n, re)}</span><span class="price">${it.p != null ? fmtEur(it.p) : ''}</span>
-        <span class="meta">${it.ab ? `<span>${hl(it.ab, re)}</span>` : ''}${codes || '<span class="badge no">TK koodi pole</span>'}${codes ? fund : ''}${ks}<span>SYNLAB</span>${via ? '<span class="via">· vaste</span>' : ''}</span>`;
+        <span class="meta">${it.ab ? `<span>${hl(it.ab, re)}</span>` : ''}${codes || '<span class="badge no">TK koodi pole</span>'}${(it.miss || []).length ? '<span class="badge warn">koodi kehtivas loetelus ei ole</span>' : codes ? fund : ''}${ks}<span>SYNLAB</span>${via ? '<span class="via">· vaste</span>' : ''}</span>`;
     } else if (it.t === 'q') {
       head = `<span class="name">${hl(it.n, re)}</span><span class="price">${esc(ksValue(it))}</span>
         <span class="meta"><span class="badge ks">${esc(KS_CAT[it.cat] || '')}</span><span>metoodika ${esc(it.par)}</span>${via ? '<span class="via">· vaste sisus</span>' : ''}</span>`;
@@ -1015,7 +1027,7 @@
       const price = zl ? `<small>${esc(zl)}</small>` : it.p != null ? fmtEur(it.p) : '';
       const ks = (it.ks || []).map((k) => state.qByKey[k]).filter(Boolean).map((qq) => `<span class="badge ks" data-focus="${qq._id}" title="Ava kvaliteedisüsteemi jaotis">${esc(ksPrefix(qq))}: ${esc(qq.sn)}</span>`).join('');
       head = `<span class="name">${hl(it.n, re)}</span><span class="price">${price}</span>
-        <span class="meta"><span class="code" data-copy="${esc(it.c)}" title="Kopeeri kood">${esc(it.c)}</span>${fund}${ks}${it.fn ? '<span class="badge f37">* ainult S00–S09</span>' : ''}<span>${esc(it.par ? it.par + ' ' + (it.pt || '') : srcName(it.src))}</span>${via ? '<span class="via">· vaste tingimustes</span>' : ''}</span>`;
+        <span class="meta"><span class="code" data-copy="${esc(it.c)}" title="Kopeeri kood">${esc(it.c)}</span>${fund}${ks}${starsOf(it).map((r) => `<span class="badge ${(it.st || ['f37'])[0]}">${esc(starShort(r))}</span>`).join('')}<span>${esc(it.par ? it.par + ' ' + (it.pt || '') : srcName(it.src))}</span>${via ? '<span class="via">· vaste tingimustes</span>' : ''}</span>`;
     } else if (it.t === 'a') {
       const v = it.v;
       const price = v['10'] ? `${esc(v['10'])} €` : v['9'] ? `${esc(v['9'])} € <small>/kuu</small>` : '';
@@ -1221,15 +1233,16 @@
     const km = d.meta.kulu || {};
     let tot = 0, docMin = 0;
     const groups = {};
-    const docs = [];
-    for (const [rc, m, p] of rows) {
-      const sum = m * p;
+    const docs = new Map();
+    // Alates 01.01.2027 on lisas ka rea maksumus (t); kogus ja hind on ümardatud, seega on t täpsem kui korrutis.
+    for (const [rc, m, p, t] of rows) {
+      const sum = t == null ? m * p : t;
       tot += sum;
       const g = kuluGroup(rc);
       (groups[g] = groups[g] || []).push([rc, m, p, sum]);
-      if (isDoctor(rc)) { docMin += m; docs.push(`${(res[rc] || [rc])[0]} ${fmtMin(m)} min`); }
+      if (isDoctor(rc, (res[rc] || [])[0])) { docMin += m; docs.set(rc, (docs.get(rc) || 0) + m); }
     }
-    let h = `<div class="rules kulu"><h4>Mis on hinnas (standardkulu)</h4><p class="kulu-sum">${docMin ? `Arsti aeg hinnas: <b>${fmtMin(docMin)} min</b> (${docs.map(esc).join(', ')})` : 'Arsti aega selle teenuse standardkulus ei ole.'}</p>`;
+    let h = `<div class="rules kulu"><h4>Mis on hinnas (standardkulu)</h4><p class="kulu-sum">${docMin ? `Arsti aeg hinnas: <b>${fmtMin(docMin)} min</b> (${[...docs].map(([rc, m]) => esc(`${(res[rc] || [rc])[0]} ${fmtMin(m)} min`)).join(', ')})` : 'Arsti aega selle teenuse standardkulus ei ole.'}</p>`;
     h += '<div class="tbl"><table><tr><td>Ressurss</td><td>Kogus × ühiku hind</td><td>Kokku</td></tr>';
     for (const [g, label] of KULU_GROUPS) {
       const gr = groups[g];
@@ -1239,7 +1252,7 @@
       for (const [rc, m, p, sum] of gr.sort((a, b) => b[3] - a[3])) {
         const [nm, unit] = res[rc] || [rc, ''];
         const u = g === 'per' ? 'min' : (unit && !/^(Kirjeldamata|Määratlemata)$/i.test(unit) ? unit.toLowerCase() : '');
-        h += `<tr><td>${esc(nm)}${isDoctor(rc) ? ' <span class="badge ks">arst</span>' : ''}</td><td class="num kq">${fmtMin(m)}${u ? ' <small>' + esc(u) + '</small>' : ''} <span class="x">×</span> ${fmtEur(p)}</td><td class="num">${fmtEur(sum)}</td></tr>`;
+        h += `<tr><td>${esc(nm)}${isDoctor(rc, nm) ? ' <span class="badge ks">arst</span>' : ''}</td><td class="num kq">${fmtMin(m)}${u ? ' <small>' + esc(u) + '</small>' : ''} <span class="x">×</span> ${fmtEur(p)}</td><td class="num">${fmtEur(sum)}</td></tr>`;
       }
     }
     h += `<tr class="grp"><td colspan="2">Komponendid kokku</td><td class="num">${fmtEur(tot)}</td></tr></table></div>`;
@@ -1485,7 +1498,7 @@
       } else if (it.src !== 'toru' || (it.tp && it.tp.hk === 'PEREARSTIABI')) {
         h += `<div><dt>Rahastus</dt><dd>Metoodika § 6 fondide loeteludes seda koodi ei ole.</dd></div>`;
       }
-      if (it.fn && d.meta.starRule) h += `<div><dt>Tärn (*)</dt><dd>${esc(d.meta.starRule)}</dd></div>`;
+      for (const r of starsOf(it)) h += `<div><dt>Tärn (*)</dt><dd>${esc(r.s)}${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">metoodika ${esc(lgPar(r.par))} ↗</a>` : ''}</dd></div>`;
       for (const k of it.ks || []) {
         const qq = state.qByKey[k];
         if (!qq) continue;
@@ -1590,7 +1603,7 @@
       if (it.ab) h += `<div><dt>Lühend</dt><dd>${esc(it.ab)}</dd></div>`;
       for (const [c, x] of it.c || []) {
         const s = state.byCode[c];
-        const fund = s && s.f ? s.f.map((f) => `<span class="badge ${f}">${esc(FUND_SHORT[f])}</span>`).join(' ') : s && s.ph ? phBadge(s) : '<span class="badge no">ei ole perearsti fondis</span>';
+        const fund = s && s.f ? s.f.map((f) => `<span class="badge ${f}">${esc(FUND_SHORT[f])}</span>`).join(' ') : s && s.ph ? phBadge(s) : s ? '<span class="badge no">ei ole perearsti fondis</span>' : '<span class="badge warn">koodi kehtivas loetelus ei ole</span> SYNLABi hinnakirjas võib olla veel vana kood.';
         h += `<div><dt>TK kood${x > 1 ? ` (×${x})` : ''}</dt><dd><button class="code" data-q="${esc(c)}" title="Ava kood">${esc(c)}</button> ${s ? esc(s.n) : ''}${s && s.p != null ? ` · ${fmtEur(s.p)}` : ''}<br>${fund}</dd></div>`;
       }
       if (!(it.c || []).length) h += '<div><dt>TK kood</dt><dd>Puudub. Tervisekassa seda analüüsi ei hüvita (tasuline).</dd></div>';
@@ -1967,7 +1980,7 @@
     const m = d.meta;
     let h = '';
     for (const [k, s] of Object.entries(m.sources)) {
-      const fut = (s.tulevased || []).map((f) => ` <a class="future" href="https://www.riigiteataja.ee/akt/${esc(f.id)}" target="_blank" rel="noopener">uus redaktsioon alates ${fmtDate(f.alates)}</a>`).join('');
+      const fut = (s.tulevased || []).map((f) => ` <a class="future" href="https://www.riigiteataja.ee/akt/${esc(f.id)}" target="_blank" rel="noopener">${f.kehtetu ? 'kehtetu' : 'uus redaktsioon'} alates ${fmtDate(f.alates)}</a>`).join('');
       h += `<div class="src"><span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(srcName(k))}</a>${fut}</span><span>kehtib alates ${fmtDate(s.alates)}</span></div>`;
     }
     if (m.toru) h += `<div class="src"><span>Toru (${esc(m.toru.file)})</span><span>seis ${fmtDate(m.toru.seisuga)}</span></div>`;

@@ -50,7 +50,17 @@ TODAY = dt.datetime.now(TZ).date()
 # Fondide argikeelsed nimed (määruse tekstis neid ei ole)
 FUND_NAMES = {"f37": "Uuringufond", "lisaks": "Tegevusfond", "f13": "Teraapiafond"}
 # Kui fondil on täpsustus, asendab see pealkirjas protsendi (protsent on siis rakenduse selgitusreal).
-FUND_SUB = {"f13": "keskuse enda füsioterapeut, psühholoog, logopeed"}
+# Ametid loetakse fondi tabelist: 01.01.2027 läksid psühholoogi koodid teraapiafondist tegevusfondi.
+FUND_SUB = {"f13": "keskuse enda "}
+FUND_WHO = [("füsioteraap", "füsioterapeut"), ("psühho", "psühholoog"), ("logopeed", "logopeed")]
+FUND_WHAT = [("füsioteraap", "füsioteraapia"), ("massaaž", "massaaž"), ("psühholoog", "psühholoog"), ("psühhoteraap", "psühhoteraapia"),
+             ("logopeed", "logopeed")]
+
+
+def fund_words(names, table):
+    """Fondi teenuste nimedest leitud ametid või teenused (tabeli järjekorras)."""
+    low = " | ".join(names).lower()
+    return [word for stem, word in table if stem in low]
 
 
 # ----------------------------------------------------------------- võrk
@@ -188,11 +198,47 @@ def content_chain(red):
     return sorted(out, key=lambda x: x["alates"] or "")
 
 
+def repeal_note(xml):
+    """Kehtetuks tunnistamise märge: (kas akt on märkega tühjaks tehtud, asendava või tühistava akti ID või None).
+    Loetakse XML-i struktuurist: Riigi Teataja lisab elementidele mõnikord id-atribuudi (nt 126032026016) ja mõnikord mitte."""
+    root = ET.fromstring(strip_files(xml))
+    kids = {el.tag.rsplit("}", 1)[-1]: el for el in root}
+    mark, body = kids.get("muutmismarge"), kids.get("sisu")
+    if mark is None or "kehtetu" not in "".join(mark.itertext()).lower() or (body is not None and "".join(body.itertext()).strip()):
+        return False, None
+    ref = next((el.text for el in mark.iter() if el.tag.rsplit("}", 1)[-1] == "aktViide" and (el.text or "").strip().isdigit()), None)
+    return True, ref and ref.strip()
+
+
+def _title_words(t):
+    return {w for w in re.findall(r"[a-zõäöüšž]{4,}", (t or "").lower())}
+
+
+def replacement_act(marker_id, old_meta, cache_dir):
+    """Kehtetuks tunnistamise märke järgi akti asendaja (grupi ID, redaktsioonide ahel) või None.
+    Märge viitab aktile, millega vana akt kehtetuks tunnistati. Tervishoiuteenuste loetelu puhul on see uus loetelu ise,
+    kuid mõne määruse tunnistab kehtetuks hoopis seadus (nt immuniseerimiskava 01.01.2028). Seetõttu loetakse asendajaks
+    ainult sama liiki akt, mille pealkiri kattub vähemalt poole ulatuses."""
+    _, new_id = repeal_note(fetch_xml(marker_id, cache_dir))
+    if not new_id:
+        return None
+    meta = api_meta(new_id, cache_dir)
+    wa = _title_words((old_meta.get("aktiParameetrid") or {}).get("pealkiri"))
+    wb = _title_words((meta.get("aktiParameetrid") or {}).get("pealkiri"))
+    if meta.get("dokumentliik") != old_meta.get("dokumentliik") or not wa or len(wa & wb) < 0.5 * max(len(wa), len(wb)):
+        return None
+    gid = meta["grupiId"]
+    return gid, content_chain(api_json(f"/akt/{gid}/redaktsioonid"))
+
+
 def resolve_current(grupi_id, cache_dir, depth=0, pre=None, prev_src=None):
     """Leiab grupi kehtiva redaktsiooni. Kui akt on kehtetuks tunnistatud ja
     asendatud uue aktiga (nagu tervishoiuteenuste loeteluga juhtub), järgib
     kehtetuks tunnistamise märget uue aktini. info["_chain"] on sisuga redaktsioonide
     ahel koos asendatud akti(de) redaktsioonidega (muudatuste vaate jaoks).
+    Avaldatud, kuid veel jõustumata kehtetuks tunnistamise korral lisatakse asendusakti redaktsioonid
+    juba ette väljale „tulevased“ (koos grupi ID-ga) ja ahelasse: „Mis muutus“ näitab muutust ette ning
+    asendusakti tekst on jõustumise päeval vahemälus. Kui asendajat ei ole, on tulevasel kirjel „kehtetu“.
     prev_src: eelmise ehituse meta.sources kirje; kui kehtiv redaktsioon on sama, võetakse
     pealkiri ja kehtivus sealt (üks RT päring vähem)."""
     if depth > 4:
@@ -200,9 +246,24 @@ def resolve_current(grupi_id, cache_dir, depth=0, pre=None, prev_src=None):
     red = api_json(f"/akt/{grupi_id}/redaktsioonid")
     chain = (pre or []) + content_chain(red)
     kid = red["kehtivRedaktsioon"]
-    future = sorted(({"id": str(r["id"]), "alates": utc_to_local_date(r["kehtivuseAlgus"])} for r in red["redaktsioonid"]
-                     if utc_to_local_date(r["kehtivuseAlgus"]) and utc_to_local_date(r["kehtivuseAlgus"]) > TODAY.isoformat()),
-                    key=lambda x: x["alates"])
+    today = TODAY.isoformat()
+    future = [x for x in content_chain(red) if (x["alates"] or "") > today]
+    for r in red["redaktsioonid"]:
+        start = utc_to_local_date(r["kehtivuseAlgus"])
+        if not r.get("kehtivKehtetus") or not start or start <= today:
+            continue
+        rep_act = None
+        try:
+            rep_act = replacement_act(str(r["id"]), api_meta(kid, cache_dir), cache_dir)
+        except Exception as e:  # noqa: BLE001
+            print(f"[hoiatus] grupp {grupi_id}: asendusakti eelvaadet ei saanud: {e}", flush=True)
+        new = [dict(x, grupiId=rep_act[0]) for x in rep_act[1] if (x["alates"] or "") > today] if rep_act else []
+        if new:
+            future += new
+            chain = chain + new
+        else:
+            future.append({"id": str(r["id"]), "alates": start, "kehtetu": True})
+    future.sort(key=lambda x: x["alates"])
     if (prev_src and depth == 0 and str(prev_src.get("id")) == str(kid) and str(prev_src.get("grupiId")) == str(grupi_id)
             and prev_src.get("pealkiri")):
         # Sama redaktsioon kui eelmisel ehitusel: kehtetuks tunnistamine looks uue redaktsiooni, seega akt kehtib.
@@ -220,14 +281,29 @@ def resolve_current(grupi_id, cache_dir, depth=0, pre=None, prev_src=None):
         }, fetch_xml(kid, cache_dir)
     meta = api_meta(kid, cache_dir)
     xml = fetch_xml(kid, cache_dir)
-    body = re.sub(r"<metaandmed>.*?</metaandmed>", "", xml, flags=re.S)
-    m = re.search(r"<oigusakt[^>]*>\s*(?:<aktinimi>.*?</aktinimi>)?\s*<muutmismarge>(.*?)</muutmismarge>", body, flags=re.S)
-    is_repealed = meta.get("aktiStaatus") == "KEHTETU" or (
-        m and "Kehtetu" in m.group(1) and re.search(r"<sisu[^>]*/>", body))
-    if is_repealed and m:
-        new_id = re.search(r"<aktViide[^>]*>(\d+)</aktViide>", m.group(1)).group(1)
-        new_meta = api_meta(new_id, cache_dir)
-        return resolve_current(new_meta["grupiId"], cache_dir, depth + 1, pre=chain)
+    # Kehtetuse tunnus on kolmes kohas: redaktsioonide loendis, metaandmetes ja XML-is. Piisab ühest.
+    is_repealed = (any(str(r["id"]) == str(kid) and r.get("kehtivKehtetus") for r in red["redaktsioonid"])
+                   or meta.get("aktiStaatus") == "KEHTETU" or repeal_note(xml)[0])
+    if is_repealed:
+        last = content_chain(red)[-1:]
+        rep_act = replacement_act(str(kid), api_meta(last[0]["id"], cache_dir) if last else meta, cache_dir)
+        if rep_act:
+            return resolve_current(rep_act[0], cache_dir, depth + 1, pre=chain)
+        if last:
+            # Akt on kehtetu ja asendajat ei ole: jääb viimane sisuga redaktsioon koos kehtivuse lõpuga (rakendus hoiatab).
+            print(f"[hoiatus] grupp {grupi_id}: akt on kehtetu, sama nimega asendusakti ei ole", flush=True)
+            end = utc_to_local_date(meta["aktiParameetrid"].get("kehtivuseAlgus")) or today
+            return {
+                "grupiId": grupi_id,
+                "id": last[0]["id"],
+                "pealkiri": meta["aktiParameetrid"]["pealkiri"],
+                "alates": last[0]["alates"],
+                "kuni": (dt.date.fromisoformat(end) - dt.timedelta(days=1)).isoformat(),
+                "tulevased": future,
+                "url": RT + last[0]["id"],
+                "kehtetu": True,
+                "_chain": chain,
+            }, fetch_xml(last[0]["id"], cache_dir)
     ap = meta["aktiParameetrid"]
     return {
         "grupiId": grupi_id,
@@ -248,10 +324,12 @@ def fallback_source(ps, cache_dir):
     info = {k: ps.get(k) for k in ("grupiId", "id", "pealkiri", "alates", "kuni", "tulevased", "url")}
     today = TODAY.isoformat()
     fut = info.get("tulevased") or []
-    due = [f for f in fut if f.get("alates") and f["alates"] <= today]
+    # Kehtetuks tunnistamise märge on ilma sisuta: selle järgi ei tohi andmeid tühjaks teha.
+    due = [f for f in fut if f.get("alates") and f["alates"] <= today and not f.get("kehtetu")]
     if due:
-        rest = [f for f in fut if f not in due]
+        rest = [f for f in fut if (f.get("alates") or "") > today]
         info.update(id=due[-1]["id"], alates=due[-1]["alates"], url=RT + due[-1]["id"], tulevased=rest,
+                    grupiId=due[-1].get("grupiId") or info["grupiId"],
                     kuni=(dt.date.fromisoformat(rest[0]["alates"]) - dt.timedelta(days=1)).isoformat() if rest else None)
     return info, fetch_xml(info["id"], cache_dir)
 
@@ -273,7 +351,7 @@ def text_of(el):
 
     def rec(e):
         tag = e.tag.replace(NS, "")
-        if tag in ("muutmismarge", "kuvatavNr", "loigeNr", "alampunktNr", "paragrahvNr", "viideURID", "viideURI"):
+        if tag in ("muutmismarge", "kuvatavNr", "loigeNr", "alampunktNr", "paragrahvNr", "viideURID", "viideURI", "veaparandus"):
             return
         if tag == "sup":
             parts.append((e.text or "").translate(SUP))
@@ -1157,6 +1235,99 @@ def parse_meditsiiniseadmed(xml, src, codes_map):
 
 # ----------------------------------------------------------------- ehitus
 
+# ----------------------------------------------------------------- viited uues aktis
+
+def _words(t):
+    # Ka lühikesed arvud: „omaosaluse määr on 50%“ ja „… 12,5%“ erinevad ainult nende poolest.
+    return set(re.findall(r"[a-zõäöüšž]{3,}|\d+(?:,\d+)?", (t or "").lower()))
+
+
+def _similar(a, b):
+    return len(a & b) / max(1, len(a | b))
+
+
+def ref_map(old_pars, new_pars):
+    """Vastavus „vana § (ja lõige) → uus § (ja lõige)“ sisu järgi. Teenuste loetelu antakse välja uue aktina, mille
+    paragrahvid võivad nihkuda või jaguneda (2027. aasta lepingu lisa 2: § 77 lg 17 → § 78 lg 8, lg 20–22 → § 78 lg 11–13),
+    teemakaartide viited on aga kirjutatud kindla redaktsiooni järgi. Võti on "§ 77" või ("§ 77", "17"); puuduv võti
+    tähendab, et vastet ei leitud. Lõiget otsitakse kogu aktist, sest see võib olla läinud teise paragrahvi."""
+    new = [(p["nr"], norm_ws(p["pealkiri"]).lower(), _words(" ".join(loige_text(lo) for lo in p["loiked"]))) for p in new_pars]
+    cand = [(p["nr"], lo["nr"].strip("()"), _words(loige_text(lo))) for p in new_pars for lo in p["loiked"] if lo["nr"]]
+    out = {}
+    for p in old_pars:
+        title = norm_ws(p["pealkiri"]).lower()
+        words = _words(" ".join(loige_text(lo) for lo in p["loiked"]))
+        same = [x for x in new if title and x[1] == title]
+        best = max(same or new, key=lambda x: (_similar(words, x[2]), x[0] == p["nr"]), default=None)
+        if best is not None and (same or _similar(words, best[2]) >= 0.5):
+            out[p["nr"]] = best[0]
+        for lo in p["loiked"]:
+            nr, lw = (lo["nr"] or "").strip("()"), _words(loige_text(lo))
+            hit = max(cand, key=lambda x: (_similar(lw, x[2]), x[0] == out.get(p["nr"]), x[1] == nr), default=None)
+            if nr and hit and _similar(lw, hit[2]) >= 0.5:
+                out[(p["nr"], nr)] = hit[:2]
+    return out
+
+
+def remap_card(card, src, rmap, find, lost):
+    """Teemakaardi viited [src, "§ n"] uue akti numbritega. Paragrahvi jagunemisel otsustab kontrollitav tekst: viide läheb
+    sinna, kus rea „kontroll“ lõik uues aktis asub (find); ilma kontrollita real kaardi enamuse või paragrahvi vaste järgi."""
+    is_ref = lambda o: isinstance(o, list) and len(o) >= 2 and o[0] == src and str(o[1]).startswith("§")  # noqa: E731
+    votes = {}
+
+    def vote(where, old, new):
+        where.setdefault(old, {})[new] = where.get(old, {}).get(new, 0) + 1
+
+    def pick(old, *levels):
+        for lv in levels:
+            if lv.get(old):
+                return max(lv[old], key=lv[old].get)
+        if old not in rmap:
+            lost.add(f"{src} {old}")
+        return rmap.get(old, old)
+
+    out = dict(card)
+    if isinstance(card.get("koodid"), dict):
+        kd = {}
+        for code, refs in card["koodid"].items():
+            kd[code] = []
+            for r in refs:
+                if is_ref(r) and len(r) > 2:
+                    hit = rmap.get((r[1], str(r[2])))
+                    if hit:
+                        vote(votes, r[1], hit[0])
+                        r = [src, *hit]
+                    else:
+                        lost.add(f"{src} {r[1]} lg {r[2]} ({code})")
+                kd[code].append(r)
+        out["koodid"] = kd
+    groups = [k for k in ("read", "erinevused", "tulevik") if isinstance(card.get(k), list)]
+    local = {}
+    for g in groups:
+        rows = []
+        for n, row in enumerate(card[g]):
+            row, mine = dict(row), {}
+            if row.get("kontroll"):
+                ctl = []
+                for r in row["kontroll"]:
+                    if is_ref(r):
+                        new = find(r[2], rmap.get(r[1]))
+                        if new:
+                            vote(mine, r[1], new)
+                            vote(votes, r[1], new)
+                        r = [src, new or rmap.get(r[1], r[1]), *r[2:]]
+                    ctl.append(r)
+                row["kontroll"] = ctl
+            local[(g, n)] = mine
+            rows.append(row)
+        out[g] = rows
+    for g in groups:
+        for n, row in enumerate(out[g]):
+            if row.get("allikas"):
+                row["allikas"] = [[src, pick(a[1], local[(g, n)], votes), *a[2:]] if is_ref(a) else a for a in row["allikas"]]
+    return out
+
+
 def make_sate(src_key, src, par, kind="säte"):
     blocks = []
     for lo in par["loiked"]:
@@ -1207,6 +1378,10 @@ def build(args):
         old_gid = cfg["grupiId"]
         info, xml = resolve_current(cfg["grupiId"], cache, prev_src=prev_sources.get(key))
         chain = info.pop("_chain")
+        if not cfg.get("eelmised"):
+            # Asendusakti võrreldakse ette ainult aktil, mida asendataksegi sama ülesehitusega uue aktiga (loetelu).
+            # Uue seaduse paragrahvid on teise numeratsiooniga (nt NETS 01.01.2028), lõikude vahe oleks eksitav.
+            chain = [x for x in chain if not x.get("grupiId")]
         info["nimi"] = cfg["nimi"]
         if cfg.get("lyh"):
             info["lyh"] = cfg["lyh"]
@@ -1317,6 +1492,11 @@ def build(args):
                                 for x in soel_items] + [soel_meta["warn"]], ensure_ascii=False).encode())
     with open(os.path.join(HERE, "teemad.json"), encoding="utf-8") as f:
         teemad_cfg = json.load(f)
+    # Allika „jargmine“: uue aasta fail, mille Tervisekassa avaldas ette (nt lepingu lisad); kehtib alates oma kuupäevast.
+    for a in teemad_cfg.get("allikad", {}).values():
+        nxt = a.pop("jargmine", None)
+        if nxt and nxt["alates"] <= TODAY.isoformat():
+            a.update(n=nxt["n"], u=nxt["u"])
     phase("Tervisekassa hüvitised")
     huvitised, hu_warn = tk_huvitised(prev)
     if huvitised:
@@ -1409,6 +1589,7 @@ def build(args):
     met = sources["metoodika"]
     met_pars, _ = walk_act(xmls["metoodika"])
     funds = []
+    star_first = None  # uuringufondi võti (esimene protsendiga fond)
     for par in met_pars:
         if not par["ptk"].startswith("2."):
             continue
@@ -1420,9 +1601,11 @@ def build(args):
             mp = re.search(r"kuni (\d+)\s*% perearsti nimistule pearahadeks arvestatud summast", txt)
             if mp and tbls:
                 fund_key = f"f{mp.group(1)}"
+                star_first = star_first or fund_key
                 label = f"Kuni {mp.group(1)}% pearahast"
                 if fund_key in FUND_NAMES:
-                    label = f"{FUND_NAMES[fund_key]} · {FUND_SUB.get(fund_key) or f'kuni {mp.group(1)}% pearahast'}"
+                    who = fund_words([e["name"] for b in tbls for e in table_entries(b["rows"])], FUND_WHO) if fund_key in FUND_SUB else []
+                    label = f"{FUND_NAMES[fund_key]} · {FUND_SUB[fund_key] + ', '.join(who) if who else f'kuni {mp.group(1)}% pearahast'}"
             elif tbls and "raviarve" in txt and "täiendavalt" in txt:
                 fund_key = "lisaks"
                 label = f"{FUND_NAMES['lisaks']} · raviarvega lisaks pearahale"
@@ -1435,9 +1618,10 @@ def build(args):
                             if c in by_code:
                                 by_code[c]["ph"] = ph
             if fund_key:
-                codes = []
+                codes, names = [], []
                 for b in tbls:
                     for e in table_entries(b["rows"]):
+                        names.append(e["name"])
                         for c in e["codes"]:
                             codes.append(c)
                             it = by_code.get(c)
@@ -1449,7 +1633,11 @@ def build(args):
                             if fund_key not in fl:
                                 fl.append(fund_key)
                             if e["star"]:
-                                it["fn"] = "tärn"
+                                # Tärn tähendab eri lõigetes eri tingimust (§ 6 lg 1⁴ ja 5³), seega märgitakse, millise fondi tabelis ta on.
+                                # „fn“ jääb ainult uuringufondile: vahemälus olev vanem rakendus näitab selle järgi lg 1⁴ teksti.
+                                it.setdefault("st", []).append(fund_key)
+                                if star_first and fund_key == star_first:
+                                    it["fn"] = "tärn"
                 funds.append({
                     "t": "f",
                     "k": fund_key,
@@ -1459,13 +1647,22 @@ def build(args):
                     "url": met["url"] + "#" + lo["id"],
                     "cnt": len(codes),
                     "pct": int(mp.group(1)) if fund_key != "lisaks" else None,
+                    "sis": fund_words(names, FUND_WHAT) if fund_key in FUND_SUB else None,
                 })
             elif txt:
                 text_rules.append(("metoodika", par, lo, txt))
     # tärni tingimus
-    star_rule = next((t for (s, p, l, t) in text_rules if s == "metoodika" and "tärniga" in t), None)
+    # Tärni tingimus fondi järgi: „lõikes 5 tärniga (*) tähistatud …“ → § 6 (5) fond.
+    star_rules = {}
+    for (s, p, lo, t) in text_rules:
+        ms = re.search(r"lõikes (\S+) tärniga", t) if s == "metoodika" else None
+        for fd in funds if ms else []:
+            if fd["par"] == f'{p["nr"]} ({ms.group(1)})':
+                star_rules[fd["k"]] = {"s": t, "par": f'{p["nr"]} {lo["nr"]}'.strip(), "url": met["url"] + "#" + lo["id"]}
+    star_rule = (star_rules.get(star_first) or {}).get("s")
     # Fondi tasumise tingimus (praegu § 6 lg 9): teenust peab osutama perearstiabi osutaja ise, mille kaudu perearst tegutseb.
-    fund_warn = []
+    fund_warn = [f'Metoodika tabelis on tärniga koode, aga tärni tingimust ei leitud (fond {k}); kontrolli § 6.'
+                 for k in sorted({k for x in items if x["t"] == "s" for k in x.get("st") or []} - set(star_rules))]
     for (s, p, lo, t) in text_rules:
         mc = re.search(r"lõike(?:s|tes) (\S+?) nimetatud", t) if s == "metoodika" and "mille kaudu perearst tegutseb" in t else None
         if mc:
@@ -1498,7 +1695,8 @@ def build(args):
             by_code[c].setdefault("r", []).append(ri)
 
     # 5. Toru
-    toru_meta = merge_toru(toru_loaded, by_code, items)
+    newer, ended = toru_age(toru_loaded[1], chains["ttl"], ttl["alates"], by_code, prev, cache)
+    toru_meta = merge_toru(toru_loaded, by_code, items, newer, ended)
 
     # 5b. kvaliteedisüsteem (metoodika § 8) ja lisapädevused
     with open(os.path.join(HERE, "ks_notes.json"), encoding="utf-8") as f:
@@ -1619,7 +1817,7 @@ def build(args):
         või selle teksti ei saanud (Riigi Teataja tõrge), None."""
         if not date or date <= TODAY.isoformat():
             return None
-        cand = [f for f in (sources.get(src) or {}).get("tulevased") or [] if f["alates"] <= date]
+        cand = [f for f in (sources.get(src) or {}).get("tulevased") or [] if f["alates"] <= date and not f.get("kehtetu")]
         if not cand:
             return None
         rid = cand[-1]["id"]
@@ -1639,8 +1837,32 @@ def build(args):
             fut_cache[rid] = {"id": rid, "alates": cand[-1]["alates"], "pt": pt, "lisad": act_lisad(fxml, rid)}
         return fut_cache[rid]
 
+    # Loetelu viited on kirjutatud redaktsiooni „viitealus“ järgi (sources.json); uues aktis otsitakse neile vaste sisu järgi.
+    ref_warn, ttl_refs = [], {}
+    basis = sources_cfg["ttl"].get("viitealus")
+    if basis and str(basis) != ttl["id"]:
+        try:
+            old_pars, _ = walk_act(fetch_xml(basis, cache))
+            ttl_refs = ref_map(old_pars, ttl_pars)
+            lost = set()
+            texts = [(nr, norm_ws(p["t"])) for nr, p in par_text["ttl"].items()]
+
+            def find(needle, prefer):
+                hits = [nr for nr, t in texts if norm_ws(needle) in t]
+                return prefer if prefer in hits else hits[0] if hits else None
+
+            old_cards = {t["k"]: t for t in teemad_cfg["teemad"]}
+            teemad_cfg = dict(teemad_cfg, teemad=[remap_card(t, "ttl", ttl_refs, find, lost) for t in teemad_cfg["teemad"]])
+            moved = [t.get("sn") or t["n"] for t in teemad_cfg["teemad"] if t != old_cards[t["k"]]]
+            if lost:
+                ref_warn.append(f"Loetelu viited, millele uues redaktsioonis vastet ei leitud: {', '.join(sorted(lost))}; vaata teemakaardid üle.")
+            if moved:
+                ref_warn.append(f"Loetelu paragrahvid nihkusid; viited tõsteti sisu järgi ümber kaartidel: {', '.join(moved)}. Kontrolli need ja kaardi "
+                                "tekstis nimetatud paragrahvid üle ning uuenda välja viitealus (build/sources.json).")
+        except Exception as e:  # noqa: BLE001
+            ref_warn.append(f"Loetelu viidete ümbertõstmine ei õnnestunud ({str(e)[:120]}); teemakaartide loetelu viited võivad olla vanad.")
     teema_items, teema_warn = build_teemad(teemad_cfg, sources, par_text, dyn, lisad, text_at)
-    teema_warn = hu_warn + imm_warn + ml.get("warn", []) + fund_warn + fut_warn + teema_warn
+    teema_warn = ref_warn + hu_warn + imm_warn + ml.get("warn", []) + fund_warn + fut_warn + teema_warn
     items.extend(teema_items)
     teema_warn += link_teema_codes(teemad_cfg, by_code, text_rules, rules, sources)
     rta_rules, rta_missing = rta_reeglid.attach(rta_cfg, by_code)
@@ -1670,8 +1892,12 @@ def build(args):
             continue
         if k.startswith("fond:"):
             targets = [x for x in items if x["t"] == "f" and x["k"] == k[5:]]
+        elif k.startswith("fond-koodiga:"):  # fond, mille tabelis see kood praegu on
+            targets = [x for x in items if x["t"] == "f" and x["k"] in ((by_code.get(k[13:]) or {}).get("f") or [])]
         elif k.startswith("sate:"):
             src_key, nr = k[5:].split(":", 1)
+            if src_key == "ttl":
+                nr = ttl_refs.get(nr, nr)
             targets = [x for x in items if x["t"] == "l" and x["src"] == src_key and x["par"] == nr]
         elif k.startswith("ms:"):
             key = norm_ascii(k[3:])
@@ -1696,6 +1922,7 @@ def build(args):
         "toru": toru_meta,
         "abivCols": ab_cols,
         "starRule": star_rule,
+        "starRules": star_rules,
         "counts": {t: sum(1 for x in items if x["t"] == t) for t in ["s", "f", "l", "a", "k", "q", "b", "m", "v", "j", "g"]},
         "soel": soel_meta,
         "huvitised": huvitised,
@@ -1805,11 +2032,24 @@ def fund_keys(data):
     return sorted(x["k"] for x in data.get("items") or [] if x["t"] == "f")
 
 
+def fund_codes(data):
+    out = {}
+    for x in data.get("items") or []:
+        if x["t"] == "s":
+            for f in x.get("f") or []:
+                out.setdefault(f, set()).add(x["c"])
+    return out
+
+
 def publish_gate(prev, data):
     """Võrdleb uut andmefaili eelmisega ja tagastab probleemide loendi (tühi, kui avaldada võib)."""
     if not prev:
         return []
     out = []
+    # Ühest fondist teise liikunud kood ei ole kadunud kood (01.01.2027: 15 psühholoogi koodi teraapiafondist tegevusfondi).
+    fo, fn = fund_codes(prev), fund_codes(data)
+    moved = {f"fondi „{k}“ koode": sum(1 for c in codes - fn.get(k, set()) if any(c in v for kk, v in fn.items() if kk != k))
+             for k, codes in fo.items()}
     keys_changed = fund_keys(prev) != fund_keys(data)
     if keys_changed:
         out.append(f"fondide võtmed muutusid: enne {', '.join(fund_keys(prev)) or 'puudusid'}, nüüd {', '.join(fund_keys(data)) or 'puuduvad'} "
@@ -1819,8 +2059,9 @@ def publish_gate(prev, data):
         if keys_changed and label.startswith("fondi „"):
             continue
         b = new.get(label, (0, drop))[0]
-        if a > 0 and b < a * (1 - drop):
-            out.append(f"{label}: enne {a}, nüüd {b} (lubatud langus kuni {drop:.0%})")
+        mv = moved.get(label, 0)
+        if a > 0 and b + mv < a * (1 - drop):
+            out.append(f"{label}: enne {a}, nüüd {b}" + (f", teise fondi läks {mv}" if mv else "") + f" (lubatud langus kuni {drop:.0%})")
     return out
 
 
@@ -1927,12 +2168,18 @@ def load_toru_rows(toru_dir):
     return ex["file"], ex["seisuga"], hist
 
 
-def merge_toru(loaded, by_code, items):
+def merge_toru(loaded, by_code, items, newer=None, ended=()):
+    """newer: pärast Toru seisu jõustunud loetelu redaktsioonide kuupäevad; ended: koodid, mis olid Toru seisu ajal
+    loetelus, kuid mida kehtivas enam ei ole. Vana Toru järgi neid kehtivaks ei loeta ja hinnavahe ei ole siis vastuolu."""
     fname, seisuga, hist = loaded
     if not hist:
         return None
-    added = mism = 0
+    newer = sorted(newer or [])
+    added = mism = dropped = 0
     for code, rows in hist.items():
+        if code in ended:
+            dropped += 1
+            continue
         rows.sort(key=lambda x: x[0] or dt.date.min)
         cur = [x for x in rows if x[0] and x[0] <= TODAY and (x[1] is None or x[1] >= TODAY)]
         if not cur:
@@ -1952,12 +2199,69 @@ def merge_toru(loaded, by_code, items):
             added += 1
         else:
             if it.get("p") is not None and tp["p"] is not None and abs(it["p"] - tp["p"]) > 0.001:
-                it["tmis"] = True
-                mism += 1
+                if newer:
+                    # Hind muutus pärast Toru seisu: Toru hind on eelmine hind. Muutumise päev on teada, kui vahepeal jõustus üks redaktsioon.
+                    tp["prev"] = [tp["p"], tp["from"]]
+                    tp["from"] = newer[0] if len(newer) == 1 else None
+                else:
+                    it["tmis"] = True
+                    mism += 1
             if it.get("p") is None:
                 it["p"] = tp["p"]
         it["tp"] = tp
-    return {"file": fname, "seisuga": seisuga, "ainultToru": added, "hinnaErinevusi": mism}
+    out = {"file": fname, "seisuga": seisuga, "ainultToru": added, "hinnaErinevusi": mism}
+    if newer:
+        out.update(vana=newer[-1], valjas=dropped)
+    return out
+
+
+def toru_age(seisuga, chain, ttl_from, by_code, prev, cache):
+    """Kas loetelu on Torust uuem: (vahepeal jõustunud redaktsioonide kuupäevad, vahepeal loetelust kadunud koodid).
+    Kui redaktsioonide ahelat ei saanud (Riigi Teataja tõrge), võrreldakse eelmise andmefailiga."""
+    if not seisuga:
+        return [], set()
+    today = TODAY.isoformat()
+    past = [x for x in chain or [] if x["alates"] and x["alates"] <= today]
+    newer = [x["alates"] for x in past if x["alates"] > seisuga] or ([ttl_from] if ttl_from and ttl_from > seisuga else [])
+    if not newer:
+        return [], set()
+    base = [x for x in past if x["alates"] <= seisuga]
+    if base:
+        pars, _ = walk_act(fetch_xml(base[-1]["id"], cache))
+        before = set(muutused.ttl_codes(sys.modules[__name__], pars))
+    else:
+        before = {x["c"] for x in (prev or {}).get("items") or [] if x["t"] == "s" and x.get("src") == "ttl"}
+    return newer, {c for c in before if (by_code.get(c) or {}).get("src") != "ttl"}
+
+
+def critical_check(data):
+    """Põhikoodide, fondide ja SYNLABi koodide kooskõla: read aruande algusesse (tühi = vastuolusid ei ole)."""
+    items = data["items"]
+    sv = {x["c"]: x for x in items if x["t"] == "s"}
+    ns = data["meta"]["sources"]
+    out = []
+    lost = [x["c"] for x in sv.values() if x.get("f") and x.get("src") != "ttl"]
+    if lost:
+        out.append(f"Fondi koodid, mida kehtivas loetelus ei ole ({len(lost)}): {', '.join(sorted(lost)[:30])}")
+    nop = [x["c"] for x in sv.values() if x.get("f") and x.get("src") == "ttl" and x.get("p") is None]
+    if nop:
+        out.append(f"Fondi koodid ilma piirhinnata ({len(nop)}): {', '.join(sorted(nop)[:30])}")
+    orphan = [(x.get("ab") or x["n"], c) for x in items if x["t"] == "b" for c in x.get("miss") or []]
+    if orphan:
+        out.append(f"SYNLABi analüüsid, mille TK koodi kehtivas loetelus ega Torus ei ole ({len(orphan)}): "
+                   + ", ".join(f"{a} ({c})" for a, c in orphan[:30]))
+    t, m = ns.get("ttl") or {}, ns.get("metoodika") or {}
+    if t.get("alates") and m.get("alates") and m["alates"] > t["alates"] and m["alates"].endswith("-01-01"):
+        out.append(f"Metoodika kehtib alates {fmt_date(m['alates'])}, aga loetelu on veel redaktsioonist {fmt_date(t['alates'])}: "
+                   "uus loetelu ei ole Riigi Teatajas avaldatud või ei jõudnud teatmikku.")
+    for s in ns.values():
+        if s.get("kuni") and s["kuni"] < data["meta"]["date"]:
+            out.append(f"{s.get('lyh') or s['nimi']}: kasutusel on redaktsioon {s['id']}, mis kehtis kuni {fmt_date(s['kuni'])}")
+    toru = data["meta"].get("toru") or {}
+    if toru.get("vana"):
+        out.append(f"Toru väljavõte ({toru['file']}) on loetelust vanem: lisa uus Toru fail kausta build/toru. "
+                   f"Seni ei näidata kehtivana {toru.get('valjas', 0)} koodi, mis loetelust välja jäid.")
+    return out
 
 
 # ----------------------------------------------------------------- abivahendid
@@ -2046,13 +2350,18 @@ def make_report(prev, data, missing):
         lines.append("## Riigi Teataja ei vastanud: kasutati eelmist seisu")
         lines += [f"- {w}" for w in rtw]
         lines.append("")
+    crit = critical_check(data)
+    lines.append("## Põhikoodide kontroll: " + (f"tähelepanekuid {len(crit)}" if crit else "korras"))
+    lines += [f"- {w}" for w in crit] or ["- Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas."]
+    lines.append("")
     lines.append("## Allikad")
     for k, s in ns.items():
         old = prev["meta"]["sources"].get(k, {}).get("id") if prev else None
         mark = "" if old == s["id"] else (" **(uus redaktsioon)**" if old else "")
         fut = ""
         if s["tulevased"]:
-            fut = "; tulevikus jõustub: " + ", ".join(f'[{x["id"]}]({RT}{x["id"]}) alates {fmt_date(x["alates"])}' for x in s["tulevased"])
+            fut = "; " + ", ".join(f'{"kehtetu" if x.get("kehtetu") else "tulevikus jõustub:"} [{x["id"]}]({RT}{x["id"]}) alates {fmt_date(x["alates"])}'
+                                   for x in s["tulevased"])
         lines.append(f'- {s["nimi"]}: [{s["id"]}]({s["url"]}) kehtib alates {fmt_date(s["alates"])}{mark}{fut}')
     sm = data["meta"].get("synlab")
     if sm:

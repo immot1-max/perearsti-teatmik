@@ -81,7 +81,8 @@
   "sate:meditsiiniseadmed:§ 3": ["omaosalus meditsiiniseade", "meditsiiniseadme omaosalus"],
 
   "fond:f37": ["uuringufond", "37%", "uuringute fond", "pearaha arvel lisaks"],
-  "fond:f13": ["teraapiafond", "13%", "psühholoogi fond", "füsioteraapia fond", "logopeed", "füsioterapeut", "psühholoog-nõustaja", "psühhoterapeut", "massaaž", "tervishoiuspetsialist", "ths"],
+  "fond:f13": ["teraapiafond", "13%", "füsioteraapia fond", "logopeed", "füsioterapeut", "massaaž", "tervishoiuspetsialist", "ths"],
+  "fond-koodiga:7607": ["psühholoogi fond", "psühholoog-nõustaja", "psühhoterapeut", "tervishoiuspetsialist", "ths"],
   "3132": ["vaimse tervise õde", "vaimse tervise õe lisatasu"],
   "9071": ["kõrgendatud hambaravihüvitis", "suurenenud hambaravi vajadus", "suurenenud hambaravivajadus", "hambaravihüvitis", "hrh"],
   "9072": ["tasuta hambaravi", "elupuhune hambaravi", "erivajadusega inimese hambaravi", "puudega inimese hambaravi"],

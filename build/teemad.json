@@ -25,7 +25,8 @@
     "ta-pneumo": {"n": "Riskirühmade pneumokokknakkuse vastane vaktsineerimine esmatasandil 01.01.2026 (PDF)", "u": "https://www.terviseamet.ee/sites/default/files/documents/2026-02/Riskir%C3%BChmade%20pneumokokknakkuse%20vastane%20vaktsineerimine%20esmatasandil_juhend_01.01.2026.pdf"},
     "ta-vana-kava": {"n": "Terviseameti lehel lingitud vana laste immuniseerimiskava 01.02.2024 (PDF)", "u": "https://www.terviseamet.ee/sites/default/files/documents/2024-07/immuniseerimiskava_01.02.24.pdf"},
     "tk-leping": {"n": "Tervisekassa: perearstiabi rahastamise lepingud", "u": "https://tervisekassa.ee/partnerile/raviasutusele/ravi-rahastamise-lepingud/perearstiabi-rahastamise-lepingud"},
-    "tk-lisa2": {"n": "Perearstiabi rahastamise lepingu lisa 2 alates 01.07.2026 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/perearstid/prl_lisa_2_010726_1.pdf"},
+    "tk-lisa2": {"n": "Perearstiabi rahastamise lepingu lisa 2 alates 01.07.2026 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/perearstid/prl_lisa_2_010726_1.pdf",
+      "jargmine": {"alates": "2027-01-01", "n": "Perearstiabi rahastamise lepingu lisa 2 alates 01.01.2027 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/prl_lisa_2_20270101.pdf"}},
     "tk-juhendid": {"n": "Tervisekassa: perearstide juhendid ja taotlused", "u": "https://tervisekassa.ee/partnerile/raviasutusele/perearstile/juhendid-taotlused"},
     "tk-padi": {"n": "Tervisekassa: perearstiabi digiteenindusplatvormid (PADI)", "u": "https://tervisekassa.ee/partnerile/raviasutusele/perearstile/perearstiabi-digiteenindusplatvormid-padi"},
     "tk-padi-pdf": {"n": "PADI funktsionaalsed ja mittefunktsionaalsed nõuded (PDF)", "u": "https://tervisekassa.ee/sites/default/files/IT_juhised/padi_funktsionaalsed_ja_mittefunktsionaalsed_nouded.pdf"},
@@ -50,7 +51,8 @@
     "tk-toovoime": {"n": "Töötukassa: töövõime hindamine (ühistaotlus)", "u": "https://www.tootukassa.ee/et/teenused/toovoime-hindamine"},
     "tk-it-raviarved": {"n": "Tervisekassa: IT juhendid, raviarvete saatmine (raviarvete reeglid, teenuse kirjeldus, lepingu erialad)", "u": "https://tervisekassa.ee/partnerile/it-juhendid#tab-raviarvete-saatmine"},
     "tk-rta-kirjeldus": {"n": "Tervisekassa: „Raviarvete ja lepingute andmevahetusteenused“ kirjeldus, versioon 4.59 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/ehk_rta_teenused_v4.59.pdf"},
-    "tk-kontod": {"n": "Tervisekassa: lepingu erialad (kontod) seisuga 01.01.2026 (xlsx)", "u": "https://tervisekassa.ee/sites/default/files/kontod_2026_2.xlsx"},
+    "tk-kontod": {"n": "Tervisekassa: lepingu erialad (kontod) seisuga 01.01.2026 (xlsx)", "u": "https://tervisekassa.ee/sites/default/files/kontod_2026_2.xlsx",
+      "jargmine": {"alates": "2027-01-01", "n": "Tervisekassa: lepingu erialad (kontod) 2027 (xlsx)", "u": "https://tervisekassa.ee/sites/default/files/kontod_2027.xlsx"}},
     "tk-rta-teenused": {"n": "Tervisekassa: X-tee teenuse „kirst.rta_teenused“ kirjeldus, tervishoiuteenuste loetelu rakendamise tingimused, 29.10.2026 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/xtee_kirst.rta_teenused_29.10.2026.pdf"},
     "tk-misp-rta": {"n": "Tervisekassa: MISP2 päringu „RTA teenused“ juhend, 17.12.2025 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/misp_rta_teenused_juhend_17.12.2025_1.pdf"},
     "tk-el-arve": {"n": "Tervisekassa: EL-i kindlustatute dokumentide andmete kandmine raviarvele ja digiretseptile, 2022 (PDF)", "u": "https://tervisekassa.ee/sites/default/files/IT_juhised/el_kindlustatute_kindlustust_toendavate_dokumentide_andmete_kandmine_raviarvele_ja_digiretseptile_2022.pdf"},
@@ -71,6 +73,7 @@
     "raviminfo": {"n": "ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas)", "u": "https://ravimiinfo.ee/"},
     "tkl-2025": {"n": "Tervishoiuvaldkonna kollektiivleping 2025–2026 (PDF, Eesti Arstide Liit)", "u": "https://arstideliit.ee/wp-content/uploads/2025/03/2025_03_22_Tervishoiuvaldkonna_kollektiivleping_2025_2026.pdf"},
     "err-tkl-2025": {"n": "ERR 24.03.2025: kollektiivleping, alammäärad tõusevad 2025 ja 2026", "u": "https://www.err.ee/1609642235/tervishoiutootajaid-ootab-tuleval-aastal-viieprotsendiline-alampalgatous"},
+    "mu-tkl-paus": {"n": "Meditsiiniuudised 25.11.2026: tervishoiu valdkonna kollektiivse töötüli menetlus läks pausile", "u": "https://www.mu.ee/uudised/2026/11/25/tervishoiu-valdkonna-kollektiivse-tootuli-menetlus-laks-pausile"},
     "err-tkl-2027": {"n": "ERR 26.09.2026: 2027. aasta läbirääkimised lõppesid tulemusteta, liidud pöörduvad lepitaja poole", "u": "https://www.err.ee/1610149147/lahe-tervishoiu-palgatousude-puhul-peab-lahtuma-tegelikest-voimalustest"},
     "tu-res-leht": {"n": "Tartu Ülikool: peremeditsiini eriala residentuur", "u": "https://tervis.ut.ee/et/peremeditsiini-residentuur"},
     "tu-res-programm": {"n": "TÜ peremeditsiini residentuuri programm 2022/2023 (PDF)", "u": "https://meditsiiniteadused.ut.ee/sites/default/files/2022-03/Peremeditsiini%20programm.pdf"},
@@ -772,7 +775,7 @@
          "kontroll": [["ttl", "§ 77", "puusa- või põlveliigese endoproteesimise operatsiooniks ettevalmistamine"], ["ttl", "§ 77", "kinnitab isiku raviarst (välja arvatud hambaarst) isiku jätkuvat suurenenud vajadust"]]},
         {"p": "9071: endoproteesimine", "koodid": ["9071"], "s": "Endoproteesimise teekonnal annab õiguse kõrgendatud hüvitisele koodiga 9071 positiivne e-konsultatsiooni vastus (suunamine ortopeedi vastuvõtule e-konsultatsiooni kaudu).",
          "allikas": ["tk-lisa2"]},
-        {"p": "Diabeet ja Sjögren", "koodid": ["9071"], "s": "Suurenenud hambaravivajadus on ka I tüübi diabeedi ja Sjögreni sündroomi korral. Leping seob koodi 9071 ainult ravist tekkinud vajadusega (§ 77 lg 17); kas nende diagnooside korral märgitakse 9071, ükski allikas ei ütle (vt erinevused).",
+        {"p": "Diabeet ja Sjögren", "koodid": ["9071"], "s": "Suurenenud hambaravivajadus on ka I tüübi diabeedi ja Sjögreni sündroomi korral. Leping seob koodi 9071 ainult ravist tekkinud vajadusega; kas nende diagnooside korral märgitakse 9071, ükski allikas ei ütle (vt erinevused).",
          "allikas": [["ttl", "§ 77"], "tk-lisa2"],
          "kontroll": [["ttl", "§ 77", "Sjögreni sündroom"]]},
         {"p": "Kuidas märkida", "koodid": ["9071", "9072"], "s": "Hinda seisundit või õiguse tekke põhjust (arstlik otsus), dokumenteeri hindamise tulemus tervise infosüsteemis, vajadusel küsi patsiendi praegust seisundit hoolekande- või õendustöötajalt ja märgi kood raviarvele.",
@@ -781,9 +784,9 @@
       "erinevused": [
         {"s": "Infopäeva esitluse järgi saab endoproteesimise teekonnal olev patsient 2 aasta jooksul kõrgendatud hüvitist „85 eurot, omaosalusega 15%“. See on varasem määr: kehtiva loetelu järgi on kõrgendatud hüvitis kuni 105 € ja omaosalus 12,5% kõigile kõrgendatud määra saajatele.",
          "allikas": ["tk-infopaev-hambaravi", ["ttl", "§ 77"]]},
-        {"s": "Infopäeva esitlus kirjeldab 9072 sihtrühma laiemalt kui määrus ja leping: erihoolekandel olevad inimesed, kes ei suuda ise adekvaatseid otsuseid vastu võtta, iseseisvalt liikumisvõimetud (lamavad) hoolekande patsiendid, inimesed, keda saab ravida ainult üldanesteesias või haiglas, ja „JNE“. Määruse (§ 77 lg 20) ja lepingu kriteerium on võimetus suuhügieeni tagada. Täiskasvanu plaaniline hambaravi üldanesteesias on hambaravi lepingus eraldi rada (teenuse tüüp 34, eriala 71700009), mis 9072-te ei eelda.",
+        {"s": "Infopäeva esitlus kirjeldab 9072 sihtrühma laiemalt kui määrus ja leping: erihoolekandel olevad inimesed, kes ei suuda ise adekvaatseid otsuseid vastu võtta, iseseisvalt liikumisvõimetud (lamavad) hoolekande patsiendid, inimesed, keda saab ravida ainult üldanesteesias või haiglas, ja „JNE“. Määruse ja lepingu kriteerium on võimetus suuhügieeni tagada. Täiskasvanu plaaniline hambaravi üldanesteesias on hambaravi lepingus eraldi rada (teenuse tüüp 34, eriala 71700009), mis 9072-te ei eelda.",
          "allikas": ["tk-infopaev-hambaravi", "tk-lisa2", "tk-rrl-hambaravi"]},
-        {"s": "§ 77 lg 19 (I tüübi diabeet, Sjögreni sündroom) annab suurenenud vajaduse diagnoosi alusel, kuid perearstiabi leping seob koodi 9071 ainult lg 17 teenustega ja ka lg 18 kinnitamiskohustus puudutab ainult lg 17 juhte. Infopäeva esitlus loetleb diabeedi ja Sjögreni 9071 all. Kuidas lg 19 õigus tekib (kood 9071 või diagnoosi alusel), tasub Tervisekassalt küsida.",
+        {"s": "Loetelu järgi annavad I tüübi diabeet ja Sjögreni sündroom suurenenud vajaduse diagnoosi alusel, kuid perearstiabi leping seob koodi 9071 ainult ravist tekkinud vajadusega ja ka raviarsti kinnitamise kohustus puudutab ainult neid juhte. Infopäeva esitlus loetleb diabeedi ja Sjögreni 9071 all. Kuidas diagnoosipõhine õigus tekib (kood 9071 või diagnoosi alusel), tasub Tervisekassalt küsida.",
          "allikas": [["ttl", "§ 77"], "tk-lisa2", "tk-infopaev-hambaravi"]},
         {"s": "Toru nimetused erinevad lepingu omadest: 9071 „HRH saamise med tingimuse kinnitamine“ (liik „ambulatoorsed vastuvõtud“), lepingus „Suurenenud hambaravi vajaduse tekkimise hindamine“; 9072 on Torus alates 2022 liigis „uuringud ja protseduurid“ (2019–2021 „perearstiabi“), lepingus „Elupuhune hambaravi määramine“. Lepingu pearahasiseste koodide loend on 2025. aasta lisas 3; 01.07.2026 lisatingimustes sellist loendit ei ole ja uuemat loendit ei leitud.",
          "allikas": ["tk-url-lisa3", "tk-lisa2"]}
@@ -1250,6 +1253,9 @@
         {"s": "Pöörduda saab digiplatvormi, telefoni ja kohapeal; triaaž toimub asutuse kinnitatud korra järgi kanalist sõltumata.",
          "allikas": [["tookorraldus", "§ 4"]],
          "kontroll": [["tookorraldus", "§ 4", "digiteenindusplatvormi kaudu, telefoni teel ja perearsti tegevuskohas kohapeal"]]},
+        {"s": "Alates 01.01.2027 teavitab digiplatvorm pöördujat automaatselt vastamise ajast, arvestades abivajaduse kiireloomulisust.",
+         "allikas": [["tookorraldus", "§ 8"], ["tookorraldus", "§ 14"]],
+         "kontroll": [["tookorraldus", "§ 8", "teavitatakse automaatselt pöördumisele vastamise ajast"], ["tookorraldus", "§ 14", "rakendatakse alates 1. jaanuarist 2027"]]},
         {"s": "Kui telefonile ajutiselt ei vastata, teatab automaatvastaja, millal vastamine jätkub, või suunab kõneposti; patsiendi soovil helistatakse tagasi. Tööajavälisel ajal annab automaatvastaja lahtiolekuajad.",
          "allikas": [["tookorraldus", "§ 8"]],
          "kontroll": [["tookorraldus", "§ 8", "tagades patsiendi soovi korral tagasihelistamise"]]},
@@ -1269,11 +1275,6 @@
       "erinevused": [
         {"s": "Tervisekassa patsiendilehed on aegunud: „Perearsti töökorraldus“ (uuendatud 30.06.2023) nimetab vastuvõtuajaks E–R 8–18, ägedale haigele sama päeva ja tõendi väljastamiseks 15 päeva; „Perearstiabi“ (15.05.2026) ütleb ägeda haiguse korral „samal päeval“. Määrus nr 14 § 8 lg 6: 8 töötundi, 5 tööpäeva ja 14 kalendripäeva.",
          "allikas": [["tookorraldus", "§ 8"], "tk-tookorraldus", "tk-perearstiabi"]}
-      ],
-      "tulevik": [
-        {"alates": "2027-01-01",
-         "s": "Digiplatvormi kaudu pöördunut tuleb automaatselt teavitada vastamise ajast, arvestades kiireloomulisust (§ 8 lg 5, rakendub § 14 järgi).",
-         "allikas": [["tookorraldus", "§ 14"]]}
       ]
     },
     {
@@ -1369,6 +1370,9 @@
         {"p": "Eelnõu 951 SE", "s": "Vabariigi Valitsus algatas eelnõu 15.06.2026; esimene lugemine lõpetati 22.09.2026 ja eelnõu on teise lugemise etapis (juhtivkomisjon sotsiaalkomisjon). Tervisekassa andmekogu (raviarved) ja retseptikeskus liidetakse TIS-iga, kuhu lisanduvad ravikindlustuse, hüvitiste ja retseptide andmed ning alates 2028. aastast viljatusravi ja sugurakudoonorluse andmed; esitluse järgi käsitletakse ka Tervisekassa andmeladu ja täpsustatakse juurdepääse. TIS-i põhimääruse kehtestaks edaspidi valdkonna eest vastutav minister (praegu Vabariigi Valitsus); uus põhimäärus on töös. Jõustumine on esitluse järgi kavas 01.01.2027 (küsimärgiga).",
          "allikas": ["rk-951", ["ttks", "§ 59¹"]],
          "kontroll": [["ttks", "§ 59¹", "põhimääruse kehtestab Vabariigi Valitsus määrusega"]]},
+        {"p": "Elulõpu tahteavaldus", "alates": "2027-01-01", "s": "Alates 01.01.2027 on tervishoiuteenuse osutamist tõendavate dokumentide hulgas ka patsiendi elulõpu tahteavaldus (TIS-i andmekoosseis on määruse nr 53 lisas 31): arst kinnitab nõustamise TIS-is ja kannab paberil koostatud tahteavalduse TIS-i. Vt kaarti „Elulõpu tahteavaldus“.",
+         "allikas": [["dokkord", "§ 4"], ["andmekoosseisud", "§ 2"]],
+         "kontroll": [["dokkord", "§ 4", "patsiendi elulõpu tahteavaldus"]]},
         {"p": "Euroopa terviseandmeruum", "s": "Euroopa terviseandmeruumi määrus (EL) 2025/327 loob ELi ühtse raamistiku elektrooniliste terviseandmete kasutamiseks ja vahetamiseks. Määrus jõustus 26.03.2025 ja seda kohaldatakse üldjuhul alates 26.03.2027. Inimeste õigusi ja andmevahetust käsitlevaid sätteid kohaldatakse patsiendikokkuvõtte, e-retsepti ja e-väljastuse suhtes alates 26.03.2029 ning meditsiiniliste kujutiste, laboritulemuste ja haiglast väljakirjutamise aruannete suhtes alates 26.03.2031.",
          "allikas": ["eur-ehds", "ec-ehds"]}
       ],
@@ -1395,10 +1399,6 @@
           ["Määrus nr 138 (Vabariigi Valitsus, 01.12.2016)", "„Tervise infosüsteemi põhimäärus“ (TTKS § 59¹ lg 3): ülesehitus, vastutav ja volitatud töötleja, andmeandjad, andmete esitamise aeg (dokumendi vormistamisest või kinnitamisest)"]],
          "markus": "Ülesehitus ja hinnangud („dokumendikeskne“, „ei kattu“) on Sotsiaalministeeriumi esitlusest 22.10.2026; volitusnormid ja sätete sisu on kontrollitud kehtivast tekstist.",
          "allikas": ["eur-gdpr", "eur-ehds", "rt-iks", ["ttks", "§ 4²"], ["ttks", "§ 59¹"], ["ttks", "§ 59²"], ["vos", "§ 769"], ["dokkord", "§ 1"], ["andmekoosseisud", "§ 1"], ["tis", "§ 3"]]}
-      ],
-      "tulevik": [
-        {"alates": "2027-01-01", "s": "Dokumentide hulka lisandub patsiendi elulõpu tahteavaldus (määrus nr 56 § 4 p 22, TIS-i andmekoosseis määruse nr 53 lisas 31): arst kinnitab nõustamise TIS-is ja kannab paberil koostatud tahteavalduse TIS-i. Vt kaarti „Elulõpu tahteavaldus“.",
-         "allikas": [["dokkord", "§ 4"], ["andmekoosseisud", "§ 2"]]}
       ],
       "tabelid_lopus": true,
       "lingid": ["rk-951", "eur-ehds", "ec-ehds", "eur-gdpr", "rt-iks"],
@@ -1489,6 +1489,9 @@
          "allikas": ["tk-rta-kirjeldus", "tk-it-raviarved"]},
         {"p": "Parandamine ja tühistamine", "s": "Vastu võetud arvet ei muudeta, vaid see tühistatakse Tervisekassa arvenumbri järgi koos põhjusega (vale teenus, koefitsient, hulk, teenuse tüüp, isik, diagnoos, kuupäev, lepingu eriala või rahastamise allikas) ja esitatakse uuesti. Kui tühistatud arve on juba koondarves, teeb Tervisekassa kreeditarve. Sama arve teistkordsel esitamisel annab kontroll vea.",
          "allikas": ["tk-rta-kirjeldus", "tk-it-raviarved"]},
+        {"p": "Psühholoogi teenused tegevusfondis", "alates": "2027-01-01", "s": "Alates 01.01.2027 tasutakse kliinilise psühholoogi, psühhoteraapia ja psühholoog-nõustaja koodide (7601–7603, 7607, 7630–7640) eest tegevusfondist, mitte teraapiafondist, seega teraapiafondi 13% piir neid enam ei puuduta. Tingimus: teenust osutab perearstikeskuse tegevusloa koosseisu kuuluv kliiniline psühholoog. Füsioteraapia, logopeed ja massaaž jäävad teraapiafondi.",
+         "allikas": [["metoodika", "§ 6"]],
+         "kontroll": [["metoodika", "§ 6", "tegevusloa koosseisu kuuluv kliiniline psühholoog"]]},
         {"p": "Koodi tingimuste vaatamine", "s": "Teatmikus on perearstiabi puudutavad automaatkontrollid koodi kirjes plokis „Raviarve kontrollid“. MISP2 portaali päring „RTA teenused“ (sisselogimine ID-kaardi või mobiil-ID-ga, asutusele avatud X-tee teenus) näitab iga koodi kohta Tervisekassa tunnuseid ja tingimusi: lubatud perearstile, tegevus- või teraapiafond, suurim kogus päevas, kuus või aastas, eeldusteenus, lubatud diagnoos, samuti hinnakirja muudatusi valitud ajavahemikus. Tulemuse saab Exceli tabelina.",
          "allikas": ["tk-misp-rta", "tk-rta-teenused", "misp2"]}
       ],
@@ -1511,6 +1514,9 @@
          "allikas": ["tk-rta-kirjeldus", ["metoodika", "§ 53"], ["metoodika", "§ 54"]]},
         {"s": "X-tee teenuse „kirst.rta_teenused“ kirjeldusse lisati 29.10.2026 uus tingimuse tunnus ALK_TUB (tubaka ja alkoholi nõustamisteenused), kuid avalik reeglite fail on seisuga 04.09.2026. Nõustamiskoodidele võib kehtida kontrolle, mida fail veel ei näita.",
          "allikas": ["tk-rta-teenused", "tk-it-raviarved"]},
+        {"s": "Psühholoog-nõustaja koodid 7638–7640: metoodika § 6 lõike 5³ järgi (alates 01.01.2027) tasutakse nende eest perearstile ainult siis, kui teenust osutab kliiniline psühholoog, kuid teenuste loetelu nõuab samade koodide puhul kutsega psühholoog-nõustajat. Tasub enne arve esitamist Tervisekassalt üle küsida.", "alates": "2027-01-01",
+         "allikas": [["metoodika", "§ 6"], ["ttl", "§ 39"]],
+         "kontroll": [["metoodika", "§ 6", "tegevusloa koosseisu kuuluv kliiniline psühholoog"], ["ttl", "§ 39", "kui teenust osutab kutsega psühholoog-nõustaja"]]},
         {"s": "Uuringufondil ei ole Tervisekassa teenuste tunnuste loendis oma tähist (on P, PH, TP ja SF), kuigi reegli 00044 kirjeldus kasutab lühendit „UF“. Lepingu lisa 2 p 1.1 kasutab nimesid uuringufond, tegevusfond ja teraapiafond; metoodika tekstis neid nimesid ei ole.",
          "allikas": ["tk-rta-teenused", "tk-it-raviarved", "tk-lisa2"]},
         {"s": "EL-i kindlustatute juhend on 2022. aastast ja räägib Eesti Haigekassast; juhendis toodud telefoninumbreid ei ole teatmikku võetud.",
@@ -1601,8 +1607,8 @@
          "allikas": ["tkl-2025"]},
         {"p": "Ainult lepingu pooltele", "s": "Lisapuhkus (vaktsineeritud töötajale 7 kalendripäeva, vaktsineerimata töötajale 5), koolituse ja töötervishoiu punktid ei ole laiendatud, seega ei kohaldu need tööandjale, kes lepingu sõlminud liitudesse ei kuulu.",
          "allikas": ["tkl-2025"]},
-        {"p": "Kehtivus", "s": "Leping kehtib kuni 31.12.2026; pooled peavad selle tingimusi täitma kuni uue kollektiivlepingu sõlmimiseni (p 11.1.2). 2027. aasta läbirääkimised lõppesid 2026. aasta septembris tulemusteta ja töötajate liidud pöördusid riikliku lepitaja poole. Tervisekassa lükkas hindades sisalduva palgakomponendi järgmise tõusu aprillist 2027 jaanuari 2028.",
-         "allikas": ["tkl-2025", "err-tkl-2027"]}
+        {"p": "Kehtivus", "s": "Leping kehtib kuni 31.12.2026; pooled peavad selle tingimusi täitma kuni uue kollektiivlepingu sõlmimiseni (p 11.1.2). 2027. aasta läbirääkimised lõppesid 2026. aasta septembris tulemusteta ja töötajate liidud pöördusid riikliku lepitaja poole; lepitaja peatas menetluse 2026. aasta novembris kuni uue ministri ametisse kinnitamiseni ja uut lepingut 26.12.2026 seisuga ei leitud. Tervisekassa lükkas hindades sisalduva palgakomponendi järgmise tõusu aprillist 2027 jaanuari 2028.",
+         "allikas": ["tkl-2025", "err-tkl-2027", "mu-tkl-paus"]}
       ],
       "lingid": ["tkl-2025"]
     },

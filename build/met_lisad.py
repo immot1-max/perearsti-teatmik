@@ -12,17 +12,42 @@ import re
 
 import pdfplumber
 
-VERSION = 3
+VERSION = 4
 
-# Standardkulu tabeli veergude vasakud piirid (pt). Päisest loetud: teenuse kood 20,
-# ressursi kood 78, nimi 153, keskmine maht 267, ühiku maksumus 337, mõõtühik 396, optimaalne maht 466.
-COLS = [("c", 0), ("r", 75), ("n", 150), ("m", 265), ("p", 335), ("u", 395), ("o", 460)]
+# Standardkulu tabeli veergude vasakud piirid (pt). Lisa kuju on muutunud, veerud valitakse päise järgi:
+# kuni 31.12.2026: teenuse kood 20, ressursi kood 78, nimi 153, keskmine maht 267, ühiku maksumus 337, mõõtühik 396, optimaalne maht 466;
+# alates 01.01.2027 (määrus nr 53, 09.12.2026): kood 20, ressursi kood 82, nimi 163, kogus (parem serv 356), ühiku hind (420),
+# teenuse maksumus ehk kogus korda hind (495), mõõtühik 498.
+COLS_2026 = [("c", 0), ("r", 75), ("n", 150), ("m", 265), ("p", 335), ("u", 395), ("o", 460)]
+COLS_2027 = [("c", 0), ("r", 78), ("n", 158), ("m", 283), ("p", 357), ("t", 421), ("u", 496.5)]
 NUM = re.compile(r"^\d[\d ]*,\d+$")
 
 
-def _col(x0):
-    k = COLS[0][0]
-    for name, left in COLS:
+def _right_chain(chars):
+    """Numbri märgid veeru paremast servast vasakule: iga järgmine märk lõpeb seal, kus eelmine algab.
+    Vaja siis, kui pika nime lõpp on trükitud numbri peale (nt nime lõpunumber 2 ja kogus 1,00 → „1,020“)."""
+    rest = sorted(chars, key=lambda c: c["x1"], reverse=True)
+    out = rest[:1]
+    for ch in rest[1:]:
+        if abs(ch["x1"] - out[-1]["x0"]) <= 0.3:
+            out.append(ch)
+    return out[::-1]
+
+
+def kulu_cols(first_page_text):
+    """Tabeli kuju esimese lehe päise järgi. Tundmatu päise korral None: valede veergudega lugemine
+    annaks vaikselt valed kogused, seega jäetakse andmed pigem lugemata ja teade läheb aruandesse."""
+    t = " ".join(first_page_text.split())
+    if "Ressursi kogus" in t and "Teenuse maksumus" in t:
+        return COLS_2027
+    if re.search(r"keskmine maht\s+maksumus", t) and "optimaalne maht" in t:
+        return COLS_2026
+    return None
+
+
+def _col(x0, spec):
+    k = spec[0][0]
+    for name, left in spec:
         if x0 >= left - 0.5:
             k = name
     return k
@@ -39,9 +64,12 @@ def _join(chars):
     return out.strip()
 
 
-def parse_kulu_pdf(pdf):
-    """Tagastab (read, vigased): read = [kood, ressursi kood, nimi, maht, ühikuhind, mõõtühik]."""
+def parse_kulu_pdf(pdf, spec=COLS_2026):
+    """Tagastab (read, vigased): read = [kood, ressursi kood, nimi, maht, ühikuhind, mõõtühik, maksumus].
+    Maksumus on ainult uuel kujul (muidu None). Seal kontrollitakse, et kogus korda hind annaks ümardamise
+    täpsusega maksumuse; kui ei anna, on rida valesti loetud."""
     rows, bad = [], []
+    nums = [k for k, _ in spec if k in ("m", "p", "t")]
     for page in pdf.pages:
         lines = {}
         for ch in page.chars:
@@ -57,15 +85,15 @@ def parse_kulu_pdf(pdf):
             else:
                 merged.append([k, list(lines[k])])
         for _, chars in merged:
-            cols = {k: [] for k, _ in COLS}
+            cols = {k: [] for k, _ in spec}
             for ch in chars:
-                k = _col(ch["x0"])
+                k = _col(ch["x0"], spec)
                 # Pikk nimi valgub üle mahu ja hinna veergu: sealsed tähed kuuluvad nimele.
-                if k in ("m", "p") and not re.match(r"[\d,]", ch["text"]):
+                if k in nums and not re.match(r"[\d,]", ch["text"]):
                     k = "n"
                 cols[k].append(ch)
             # Mahu ja hinna veerus on väärtus parempoolseim arv; muud numbrid on nime osa (nt „70–150 TÜ“).
-            for k in ("m", "p"):
+            for k in nums:
                 toks, cur, prev = [], [], None
                 for ch in sorted(cols[k], key=lambda c: c["x0"]):
                     if prev is not None and ch["x0"] - prev["x1"] > 1.0:
@@ -88,7 +116,23 @@ def parse_kulu_pdf(pdf):
             if not (NUM.match(m) and NUM.match(p)):
                 bad.append([code, res, vals["n"], vals["m"], vals["p"]])
                 continue
-            rows.append([code, res, vals["n"], float(m.replace(",", ".")), float(p.replace(",", ".")), vals["u"]])
+            mv, pv, tv = float(m.replace(",", ".")), float(p.replace(",", ".")), None
+            if "t" in nums:
+                t = vals["t"].replace(" ", "")
+                tv = float(t.replace(",", ".")) if NUM.match(t) else None
+
+                def fits(q):
+                    # Kogus, hind ja maksumus on PDF-is ümardatud kahe kohani.
+                    return tv is not None and abs(q * pv - tv) <= 0.005 * (q + pv) + 0.011
+
+                if not fits(mv):
+                    alt = "".join(c["text"] for c in _right_chain(cols["m"]))
+                    if NUM.match(alt) and fits(float(alt.replace(",", "."))):
+                        mv = float(alt.replace(",", "."))
+                if not fits(mv):
+                    bad.append([code, res, vals["n"], vals["m"], vals["p"] + " / " + vals["t"]])
+                    continue
+            rows.append([code, res, vals["n"], mv, pv, vals["u"], tv])
     return rows, bad
 
 
@@ -167,12 +211,16 @@ def lisad_info(xml, met_id, cache_dir, aktilisa_url):
         url = aktilisa_url(met_id, name)
         lisad.append({"nr": nr, "f": name, "u": url, "son": son.group(1) if son else None})
         if re.search(r"Teenuste standardkulu komponendid", flat):
-            rows, bad = parse_kulu_pdf(pdf)
+            spec = kulu_cols(first)
+            if not spec:
+                warn.append(f"Standardkulu lisa {nr}: tabeli päis on muutunud, andmeid ei loetud (build/met_lisad.py, kulu_cols).")
+                continue
+            rows, bad = parse_kulu_pdf(pdf, spec)
             res, codes = {}, {}
-            for code, rc, rn, m, pr, unit in rows:
+            for code, rc, rn, m, pr, unit, total in rows:
                 if rc not in res:
                     res[rc] = [rn, unit]
-                codes.setdefault(code, []).append([rc, m, pr])
+                codes.setdefault(code, []).append([rc, m, pr] if total is None else [rc, m, pr, total])
             badc = sorted({b[0] for b in bad})
             kulu = {"lisa": nr, "u": url, "son": son.group(1) if son else None, "res": res, "c": codes, "vigased": badc}
             if bad:

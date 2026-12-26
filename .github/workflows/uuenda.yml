@@ -5,6 +5,8 @@ on:
     # Iga päev kell 01:17 UTC (Eestis 03:17 või 04:17), ka nädalavahetusel ja 1. jaanuaril.
     # Ajastus võib hilineda. Seni hoiatab rakendus juba saabunud jõustumiskuupäeva eest.
     - cron: "17 1 * * *"
+    # Kvartali esimesel päeval jõustub enamik muudatusi: teine katse, kui hommikune käivitus jäi pooleli.
+    - cron: "47 10 1 1,4,7,10 *"
   workflow_dispatch:
     inputs:
       luba_kahanemine:
@@ -29,7 +31,7 @@ concurrency:
 jobs:
   kontroll:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -105,11 +107,34 @@ jobs:
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push
 
+      # Uued andmed on selleks hetkeks avaldatud. Eelproov ehitab andmed ajutises kaustas järgmise jõustumispäeva
+      # seisuga, et muutunud kujuga lisa või kadunud kood tuleks välja enne jõustumist, mitte jõustumise hommikul.
+      - name: Eelproov järgmise jõustumispäevaga
+        id: e
+        if: steps.b.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+          RT_VAHE: "6"
+        run: |
+          [ -d tests/node_modules ] || npm ci --prefix tests --no-audit --no-fund
+          python build/eelproov.py
+
       - name: Teavita muudatustest
         if: steps.b.outputs.changed == 'true' && github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --title "Teatmiku andmed uuenesid $(date +%d.%m.%Y)" --body-file build/report.md
+        run: |
+          cp build/report.md "$RUNNER_TEMP/teade.md"
+          if [ -f build/eelproov.md ]; then { echo; echo "---"; echo; cat build/eelproov.md; } >> "$RUNNER_TEMP/teade.md"; fi
+          gh issue create --title "Teatmiku andmed uuenesid $(date +%d.%m.%Y)" --body-file "$RUNNER_TEMP/teade.md"
+
+      - name: Teavita eelproovi veast
+        if: steps.e.outputs.eelproov == 'viga'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/teata.sh "Teatmiku eelproov leidis vea" "Teatmiku eelproov leidis vea $(date +%d.%m.%Y)" build/eelproov.md
 
       # Andmed muutusteta, kuid osa akte jäi Riigi Teataja tõrke tõttu kontrollimata.
       - name: Teavita Riigi Teataja tõrkest

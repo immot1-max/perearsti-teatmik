@@ -17,12 +17,15 @@ const VERSION_RAW = fs.readFileSync(path.join(ROOT, 'data', 'version.json'), 'ut
 const DATA = JSON.parse(DATA_RAW);
 const RHK_RAW = fs.readFileSync(path.join(ROOT, 'data', 'rhk.json'), 'utf8');
 
+// TEATMIK_PAEV=AAAA-KK-PP: rakendus arvab, et on see päev (build/eelproov.py). Testid, mis seavad kella ise, seda ei kasuta.
+const PAEV = process.env.TEATMIK_PAEV ? { now: Date.parse(process.env.TEATMIK_PAEV + 'T09:00:00+02:00') } : undefined;
+
 const unhandled = [];
 process.on('unhandledRejection', (e) => unhandled.push(String((e && e.message) || e)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Käivitab rakenduse. files: aadress → vastuse tekst (null = võrguviga); võti "data/data.json?" on päring koos ?v=… osaga. */
-async function boot({ search = '', files = {}, storage = {}, clock, mobile = false } = {}) {
+async function boot({ search = '', files = {}, storage = {}, clock = PAEV, mobile = false } = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push('jsdom: ' + e.message));
@@ -197,6 +200,10 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
       await openRows(a, 12);
     }
     check(`${qs.length} otsingut annavad vasteid ja kirjed avanevad vigadeta`, !empty.length && !a.errors.length, (empty.length ? 'vasteta: ' + empty.join(', ') : '') + noErr(a));
+    // Tärn tähendab fonditi eri tingimust: peatrauma diagnoosid käivad röntgeni, mitte psühholoogi koodide kohta.
+    const starText = async (code) => { await a.type(code); await openRows(a, 1); return a.res().querySelector('article').textContent; };
+    check('peapiirkonna röntgenil on S00–S09 tingimus', /S00–S09/.test(await starText('7900')));
+    check('psühholoogi koodil ei ole röntgeni tingimust', !/S00–S09/.test(await starText('7607')));
     a.close();
   }
 
