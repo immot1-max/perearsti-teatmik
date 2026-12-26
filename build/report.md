@@ -1,4 +1,7 @@
-# Andmete uuendus 24.12.2026
+# Andmete uuendus 26.12.2026
+
+## Põhikoodide kontroll: korras
+- Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas.
 
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
@@ -12,20 +15,20 @@
 - Töövõimetuslehe vormistamine ja andmete edastamine: [120122025010](https://www.riigiteataja.ee/akt/120122025010) kehtib alates 23.12.2025
 - Ravikindlustuse seadus (ajutise töövõimetuse hüvitis): [130062026028](https://www.riigiteataja.ee/akt/130062026028) kehtib alates 01.10.2026; tulevikus jõustub: [130062026029](https://www.riigiteataja.ee/akt/130062026029) alates 01.02.2027
 - Töötervishoiu ja tööohutuse seadus (haigushüvitis, P21): [116102026003](https://www.riigiteataja.ee/akt/116102026003) kehtib alates 26.10.2026
-- Relvaseadus (tervisekontroll): [117112026008](https://www.riigiteataja.ee/akt/117112026008) kehtib alates 27.11.2026; tulevikus jõustub: [117112026009](https://www.riigiteataja.ee/akt/117112026009) alates 01.01.2027, [117112026010](https://www.riigiteataja.ee/akt/117112026010) alates 01.03.2027, [117112026011](https://www.riigiteataja.ee/akt/117112026011) alates 01.07.2027
+- Relvaseadus (tervisekontroll): [117112026008](https://www.riigiteataja.ee/akt/117112026008) kehtib alates 27.11.2026; tulevikus jõustub: [117112026009](https://www.riigiteataja.ee/akt/117112026009) alates 01.01.2027, tulevikus jõustub: [117112026010](https://www.riigiteataja.ee/akt/117112026010) alates 01.03.2027, tulevikus jõustub: [117112026011](https://www.riigiteataja.ee/akt/117112026011) alates 01.07.2027
 - Soetamisloa ja relvaloa taotleja tervisekontroll ja tervisenõuded: [126032015012](https://www.riigiteataja.ee/akt/126032015012) kehtib alates 01.04.2015
 - Abipolitseiniku seadus (tervisekontroll): [130062026002](https://www.riigiteataja.ee/akt/130062026002) kehtib alates 01.10.2026
 - Abipolitseiniku tervisekontrolli tingimused ja kord: [105072022007](https://www.riigiteataja.ee/akt/105072022007) kehtib alates 08.07.2022
 - Kaitseliidu seadus (tervisekontroll): [109072026059](https://www.riigiteataja.ee/akt/109072026059) kehtib alates 01.10.2026; tulevikus jõustub: [109072026060](https://www.riigiteataja.ee/akt/109072026060) alates 01.01.2027
 - Kaitseväekohustuslase terviseseisundi hindamine: [120022026026](https://www.riigiteataja.ee/akt/120022026026) kehtib alates 01.04.2026
-- Nakkushaiguste ennetamise ja tõrje seadus: [130062026134](https://www.riigiteataja.ee/akt/130062026134) kehtib alates 01.10.2026; tulevikus jõustub: [111072026114](https://www.riigiteataja.ee/akt/111072026114) alates 01.07.2027, [111072026115](https://www.riigiteataja.ee/akt/111072026115) alates 01.01.2028
-- Nakkushaiguste loetelu ja neisse haigestumise andmete edastamine: [115072026003](https://www.riigiteataja.ee/akt/115072026003) kehtib alates 18.07.2026; tulevikus jõustub: [111072026177](https://www.riigiteataja.ee/akt/111072026177) alates 01.01.2028
+- Nakkushaiguste ennetamise ja tõrje seadus: [130062026134](https://www.riigiteataja.ee/akt/130062026134) kehtib alates 01.10.2026; tulevikus jõustub: [111072026114](https://www.riigiteataja.ee/akt/111072026114) alates 01.07.2027, tulevikus jõustub: [111072026006](https://www.riigiteataja.ee/akt/111072026006) alates 01.01.2028
+- Nakkushaiguste loetelu ja neisse haigestumise andmete edastamine: [115072026003](https://www.riigiteataja.ee/akt/115072026003) kehtib alates 18.07.2026; kehtetu [111072026177](https://www.riigiteataja.ee/akt/111072026177) alates 01.01.2028
 - Tervise infosüsteemi põhimäärus: [128032026002](https://www.riigiteataja.ee/akt/128032026002) kehtib alates 01.04.2026; tulevikus jõustub: [123102026010](https://www.riigiteataja.ee/akt/123102026010) alates 01.01.2027
 - Tervishoiuteenuse osutamise dokumenteerimise tingimused ja kord: [107072026008](https://www.riigiteataja.ee/akt/107072026008) kehtib alates 10.07.2026; tulevikus jõustub: [129102026002](https://www.riigiteataja.ee/akt/129102026002) alates 01.01.2027
 - Tervise infosüsteemi andmekoosseisud ja nende esitamise tingimused: [120032026003](https://www.riigiteataja.ee/akt/120032026003) kehtib alates 01.04.2026; tulevikus jõustub: [129102026003](https://www.riigiteataja.ee/akt/129102026003) alates 01.01.2027
-- Võlaõigusseadus: [104122026017](https://www.riigiteataja.ee/akt/104122026017) kehtib alates 14.12.2026; tulevikus jõustub: [104122026018](https://www.riigiteataja.ee/akt/104122026018) alates 01.01.2027, [104122026019](https://www.riigiteataja.ee/akt/104122026019) alates 01.02.2027, [104122026020](https://www.riigiteataja.ee/akt/104122026020) alates 01.03.2029
-- Immuniseerimiskava: [115072026005](https://www.riigiteataja.ee/akt/115072026005) kehtib alates 18.07.2026; tulevikus jõustub: [111072026171](https://www.riigiteataja.ee/akt/111072026171) alates 01.01.2028
-- Immuniseerimise korraldamise nõuded: [123052023016](https://www.riigiteataja.ee/akt/123052023016) kehtib alates 26.05.2023; tulevikus jõustub: [111072026170](https://www.riigiteataja.ee/akt/111072026170) alates 01.01.2028
+- Võlaõigusseadus: [104122026017](https://www.riigiteataja.ee/akt/104122026017) kehtib alates 14.12.2026; tulevikus jõustub: [104122026018](https://www.riigiteataja.ee/akt/104122026018) alates 01.01.2027, tulevikus jõustub: [104122026019](https://www.riigiteataja.ee/akt/104122026019) alates 01.02.2027, tulevikus jõustub: [104122026020](https://www.riigiteataja.ee/akt/104122026020) alates 01.03.2029
+- Immuniseerimiskava: [115072026005](https://www.riigiteataja.ee/akt/115072026005) kehtib alates 18.07.2026; kehtetu [111072026171](https://www.riigiteataja.ee/akt/111072026171) alates 01.01.2028
+- Immuniseerimise korraldamise nõuded: [123052023016](https://www.riigiteataja.ee/akt/123052023016) kehtib alates 26.05.2023; kehtetu [111072026170](https://www.riigiteataja.ee/akt/111072026170) alates 01.01.2028
 - Ravimite väljakirjutamine ja apteekidest väljastamine: [115122026003](https://www.riigiteataja.ee/akt/115122026003) kehtib alates 18.12.2026; tulevikus jõustub: [115122026004](https://www.riigiteataja.ee/akt/115122026004) alates 01.01.2027
 - Meremehe ja mereõppeasutusse õppima asuja tervisenõuded ja tervisekontroll: [115122021011](https://www.riigiteataja.ee/akt/115122021011) kehtib alates 18.12.2021
 - Tervishoiuteenuse osutamisel osalevad isikud ja tervise infosüsteemile juurdepääsu ulatus: [120032026005](https://www.riigiteataja.ee/akt/120032026005) kehtib alates 01.04.2026
