@@ -1,4 +1,4 @@
-# Andmete uuendus 26.12.2026
+# Andmete uuendus 28.12.2026
 
 ## Põhikoodide kontroll: korras
 - Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas.
@@ -54,7 +54,6 @@
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
-- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
