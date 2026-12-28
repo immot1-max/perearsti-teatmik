@@ -250,3 +250,9 @@ def test_correction_note_is_not_part_of_the_text():
     x = ('<oigusakt xmlns="maarus_1_10.02.2010"><sisuTekst><tavatekst>lisas 2;</tavatekst><veaparandus>'
          '<veaparandusTekst>Veaparandus - parandatud viide</veaparandusTekst></veaparandus></sisuTekst></oigusakt>')
     assert B.text_of(B.ET.fromstring(x)) == "lisas 2;"
+
+
+def test_meditsiiniseadme_kood_7_ja_8_kohta():
+    """01.01.2027 lisas on 101 uut toodet 8-kohalise koodiga; varem luges ehitaja ainult 7-kohalisi ja jättis need vaikselt välja."""
+    assert B.MS_KOOD.fullmatch("7002087") and B.MS_KOOD.fullmatch("80070072")
+    assert not B.MS_KOOD.fullmatch("Meditsiiniseadme kood") and not B.MS_KOOD.fullmatch("800700721")

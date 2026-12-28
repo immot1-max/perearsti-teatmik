@@ -1,6 +1,7 @@
 {
-  "_kommentaar": "Meditsiiniseadme rühma koodid (9MS…), mida kasutatakse meditsiiniseadme kaardi väljakirjutamisel. Allikas: Tommi Ründali esitatud loend patsiendiinfosüsteemi meditsiiniseadme kaardi vormilt (15.10.2026). Avalikku masinloetavat allikat nendele koodidele ei leitud. Võti on rühma nimetus; kui Tervisekassa nimetab rühma ümber, lisa siia uus nimetus sama koodiga.",
+  "_kommentaar": "Meditsiiniseadme rühma koodid (9MS…), mida kasutatakse meditsiiniseadme kaardi väljakirjutamisel. Allikas: Tommi Ründali esitatud loend patsiendiinfosüsteemi meditsiiniseadme kaardi vormilt (15.10.2026). Avalik masinloetav allikas (leitud 28.12.2026): Ravimiameti meditsiiniseadmete ja abivahendite andmekogu avaandmed, https://msa.tehik.ee/avalik/avaandmed, fail „Meditsiiniseadme rühmad“; 28.12.2026 klappisid kõik 65 koodi. Võti on rühma nimetus; kui Tervisekassa nimetab rühma ümber, lisa siia uus nimetus sama koodiga.",
   "Ühekordsed põiekateetrid": "9MS0047",
+  "Puusaortoosid": "9MS0077",
   "Antibakteriaalsed haavasidemed": "9MS3394",
   "Stoomihooldusvahendid": "9MS4731",
   "Korduvkasutatav insuliini süstevahend": "9MS1900",

@@ -1189,6 +1189,10 @@ def lisa_pdf(xml, pattern=r"lisa"):
     return m.group(1), pdfplumber.open(io.BytesIO(base64.b64decode(re.sub(r"\s", "", m.group(2)))))
 
 
+# Meditsiiniseadme kood lisas: kuni 2026. aastani 7-kohaline, 01.01.2027 lisast alates on uutel toodetel 8 kohta (nt 80070072).
+MS_KOOD = re.compile(r"\d{7,8}")
+
+
 def parse_meditsiiniseadmed(xml, src, codes_map):
     pars, _ = walk_act(xml)
     lisa_name, pdf = lisa_pdf(xml)
@@ -1198,7 +1202,7 @@ def parse_meditsiiniseadmed(xml, src, codes_map):
             for tb in page.extract_tables():
                 for r in tb:
                     r = [re.sub(r"\s+", " ", (c or "")).strip() for c in r]
-                    if len(r) >= 7 and re.fullmatch(r"\d{7}", r[2]):
+                    if len(r) >= 7 and MS_KOOD.fullmatch(r[2]):
                         products.append(r[:7])
     nmap = {norm_ascii(k): v for k, v in codes_map.items() if not k.startswith("_")}
     groups = {}

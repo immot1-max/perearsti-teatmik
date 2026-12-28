@@ -18,7 +18,8 @@ import re
 VERSION = 2
 # Allika põhine versioon: kui mõne akti võrdlusloogika või jälgitavate sätete loetelu muutub, arvutatakse ainult selle kirjed uuesti.
 # ttks, tis ja dokkord: 29.10.2026 lisandusid jälgitavad sätted (dokumenteerimise ja elulõpu tahteavalduse kaart).
-SRC_VERSION = {"metoodika": 3, "ttks": 4, "tis": 4, "dokkord": 3}
+# meditsiiniseadmed: 28.12.2026 loetakse ka 8-kohalised tootekoodid.
+SRC_VERSION = {"metoodika": 3, "ttks": 4, "tis": 4, "dokkord": 3, "meditsiiniseadmed": 3}
 
 
 def version(src):
@@ -182,7 +183,7 @@ def ms_products(B, xml):
         for tb in page.extract_tables():
             for r in tb:
                 r = [re.sub(r"\s+", " ", (c or "")).strip() for c in r]
-                if len(r) >= 7 and re.fullmatch(r"\d{7}", r[2]):
+                if len(r) >= 7 and B.MS_KOOD.fullmatch(r[2]):
                     out[r[2]] = [r[3], r[0], B.parse_price(r[5]), int(r[6]) if r[6].isdigit() else None]
     return out
 
