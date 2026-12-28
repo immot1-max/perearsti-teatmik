@@ -49,7 +49,7 @@ def as_of(red, day, to_local):
 def load_builder(copy, prev, day):
     """Ehitaja ajutisest koopiast; kuupäev ja Riigi Teataja seis on antud päeva omad, muud allikad eelmisest andmefailist."""
     sys.path.insert(0, os.path.join(copy, "build"))
-    for name in ("build", "muutused", "met_lisad", "ravijuhendid", "rta_reeglid"):
+    for name in ("build", "muutused", "met_lisad", "msa_avaandmed", "ravijuhendid", "rta_reeglid"):
         sys.modules.pop(name, None)
     B = importlib.import_module("build")
     meta, items = prev["meta"], prev["items"]
@@ -61,6 +61,7 @@ def load_builder(copy, prev, day):
     B.soeluuringud = lambda *_a, **_k: ([x for x in items if x["t"] == "v"], meta["soel"])
     B.tk_huvitised = lambda *_a, **_k: (meta.get("huvitised"), [])
     B.watch_sources = lambda *_a, **_k: meta.get("jalgimine") or {}
+    B.msa_avaandmed.VORK = False  # avaandmete failid võetakse äsjase ehituse vahemälust
     B.ravijuhendid.collect = lambda *_a, **_k: ([x for x in items if x["t"] == "g"], meta.get("rj") or {})
     B.rta_reeglid.check = lambda *_a, **_k: dict(meta.get("rta") or {})
     return B
@@ -143,7 +144,7 @@ def main():
             lines += [f"- {p}" for p in problems]
         else:
             lines += [f"Ehitus, avaldamise värav ja rakenduse suitsutest lähevad {d} läbi."]
-        for start in ("Riigi Teataja ei vastanud", "Põhikoodide kontroll", "Igapäevatöö teemakaardid", "Teenused:"):
+        for start in ("Riigi Teataja ei vastanud", "Põhikoodide kontroll", "Meditsiiniseadmete võrdlus", "Igapäevatöö teemakaardid", "Teenused:"):
             part = section(report, start)
             if part:
                 rows = part.splitlines()

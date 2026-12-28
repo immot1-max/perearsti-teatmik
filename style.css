@@ -328,6 +328,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; margin: 4px 0 8px; }
 .tbl table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
 .tbl td { border-top: 1px solid var(--line); padding: 3px 8px; vertical-align: top; }
+.tbl .code { white-space: nowrap; }  /* telefonis ei murdu 8-kohaline kood mitmele reale */
 .tbl tr:first-child td { border-top: 0; font-weight: 600; background: var(--surface-2); }
 .tbl td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.88rem; }

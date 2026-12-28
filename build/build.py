@@ -33,6 +33,7 @@ import pdfplumber
 from lxml import html as lhtml
 
 import met_lisad
+import msa_avaandmed
 import muutused
 import ravijuhendid
 import rta_reeglid
@@ -1193,17 +1194,33 @@ def lisa_pdf(xml, pattern=r"lisa"):
 MS_KOOD = re.compile(r"\d{7,8}")
 
 
-def parse_meditsiiniseadmed(xml, src, codes_map):
-    pars, _ = walk_act(xml)
-    lisa_name, pdf = lisa_pdf(xml)
-    products = []
-    if pdf:
-        for page in pdf.pages:
+_ms_lisa = {}
+
+
+def ms_lisa_read(xml):
+    """Meditsiiniseadmete lisa tabel: (faili nimi, read, tundmatu kujuga koodid). Rida: [rühm, alarühm, kood, nimi,
+    müügipakendi piirhind, Tervisekassa piirhind, määr]. Kasutavad nii loetelu kui ka „Mis muutus“ (muutused.py)."""
+    key = hashlib.sha1(xml.encode("utf-8")).hexdigest()
+    if key not in _ms_lisa:
+        name, pdf = lisa_pdf(xml)
+        rows, odd = [], []
+        for page in pdf.pages if pdf else []:
             for tb in page.extract_tables():
                 for r in tb:
                     r = [re.sub(r"\s+", " ", (c or "")).strip() for c in r]
-                    if len(r) >= 7 and MS_KOOD.fullmatch(r[2]):
-                        products.append(r[:7])
+                    if len(r) < 7:
+                        continue
+                    if MS_KOOD.fullmatch(r[2]):
+                        rows.append([*r[:4], parse_price(r[4]), parse_price(r[5]), int(r[6]) if r[6].isdigit() else None])
+                    elif re.search(r"\d", r[2]):
+                        odd.append(r[2])
+        _ms_lisa[key] = (name, rows, odd)
+    return _ms_lisa[key]
+
+
+def parse_meditsiiniseadmed(xml, src, codes_map):
+    pars, _ = walk_act(xml)
+    lisa_name, products, _odd = ms_lisa_read(xml)
     nmap = {norm_ascii(k): v for k, v in codes_map.items() if not k.startswith("_")}
     groups = {}
     for r in products:
@@ -1221,7 +1238,7 @@ def parse_meditsiiniseadmed(xml, src, codes_map):
         for r in rows:
             if r[1] not in subs:
                 subs.append(r[1])
-            pr.append([r[2], r[3], subs.index(r[1]), parse_price(r[4]), parse_price(r[5]), int(r[6]) if r[6].isdigit() else None])
+            pr.append([r[2], r[3], subs.index(r[1]), r[4], r[5], r[6]])
         sub_info = []
         for i, sname in enumerate(subs):
             sp = [x for x in pr if x[2] == i]
@@ -1524,6 +1541,14 @@ def build(args):
     phase("raviarvete reeglid")
     rta_meta = rta_reeglid.check(http_get, rta_cfg, ((prev or {}).get("meta") or {}).get("rta"), TODAY.isoformat())
     aux_hash.update(rta_reeglid.fingerprint(rta_cfg, rta_meta).encode())
+    # Meditsiiniseadmete avaandmed: uue loetelu avaldamine käivitab ehituse ja sellega võrdluse.
+    msa_lists = []
+    if "meditsiiniseadmed" in sources:
+        phase("meditsiiniseadmete avaandmete loetelud")
+        s = sources["meditsiiniseadmed"]
+        eelmised = (((prev or {}).get("meta") or {}).get("msVordlus") or {}).get("loetelud")
+        msa_lists = msa_avaandmed.valik(msa_avaandmed.loetelud(eelmised), [s["alates"]] + [x["alates"] for x in s["tulevased"]])
+        aux_hash.update(json.dumps(msa_lists).encode())
     # Ülevaatuse kuupäeva saabumine (teemakaardi väli „ule“) käivitab ehituse, et hoiatus jõuaks aruandesse.
     aux_hash.update(json.dumps(sorted(t["k"] for t in teemad_cfg["teemad"] if t.get("ule") and TODAY.isoformat() >= t["ule"]["alates"])).encode())
     # Sõrmejälge mõjutab sisu muutus ja püsiv (vähemalt kaks järjestikust) kättesaamatus, mitte ühekordne võrgutõrge.
@@ -1765,7 +1790,7 @@ def build(args):
     items.extend(ab_items)
 
     # 6b. meditsiiniseadmed
-    ms_unmapped = []
+    ms_unmapped, ms_vordlus = [], None
     if "meditsiiniseadmed" in sources:
         msrc = sources["meditsiiniseadmed"]
         with open(os.path.join(HERE, "ms_ryhmakoodid.json"), encoding="utf-8") as f:
@@ -1775,6 +1800,19 @@ def build(args):
         msrc["lisaUrl"] = aktilisa_url(msrc["id"], ms_lisa) if ms_lisa else None
         items.extend(ms_items)
         items.extend(ms_general)
+        phase("meditsiiniseadmete võrdlus avaandmetega")
+        reds, odd = [], {}
+        for alates, akt in [(msrc["alates"], msrc["id"])] + [(x["alates"], x["id"]) for x in msrc["tulevased"] if not x.get("kehtetu")]:
+            xml = xmls["meditsiiniseadmed"] if akt == msrc["id"] else fetch_xml(akt, cache)
+            _, rows, bad = ms_lisa_read(xml)
+            reds.append((alates, akt, rows))
+            if bad:
+                odd[akt] = bad
+        ms_vordlus = {"loetelud": msa_lists, "u": msa_avaandmed.LEHT,
+                      "tulemus": msa_avaandmed.kontroll(http_get, cache, msa_lists, reds, ms_codes)}
+        for e in ms_vordlus["tulemus"]:
+            if odd.get(e["id"]):
+                e["tundmatud"] = [len(odd[e["id"]]), odd[e["id"]][:10]]
 
     # 7. mootorsõidukijuht
     mj = sources["mootorsoidukijuht"]
@@ -1934,6 +1972,7 @@ def build(args):
         "teemad": {"kontrollitud": teemad_cfg["_meta"].get("kontrollitud"), "warn": teema_warn,
                    "allikad": {k: v["n"] for k, v in teemad_cfg.get("allikad", {}).items()}},
         "msUnmapped": ms_unmapped,
+        "msVordlus": ms_vordlus,
         "countsPa": sum(1 for x in items if x["t"] == "s" and x.get("pa")),
         "synlab": synlab_meta,
         "tk": tk,
@@ -2346,6 +2385,27 @@ def parse_abivahendid(xml):
 
 # ----------------------------------------------------------------- aruanne
 
+def ms_vordlus_read(v):
+    """Aruande jaotis: meditsiiniseadmete lisa võrdlus andmekogu avaandmetega (msa_avaandmed.py)."""
+    if not v:
+        return []
+    body, n = [], 0
+    for e in v["tulemus"]:
+        head = f"- Loetelu alates {fmt_date(e['alates'])} ({e['ridu']} rida): "
+        notes = list(e.get("erinevused") or [])
+        if e.get("tundmatud"):
+            notes.insert(0, f"lisas {e['tundmatud'][0]} rida, mille kood on tundmatu kujuga ja jäi lugemata: {', '.join(e['tundmatud'][1])}")
+        n += len(notes)
+        if e.get("tegemata"):
+            body.append(head + f"võrdlus tegemata, {e['tegemata']}.")
+        elif not notes:
+            body.append(head + "kõik koodid, hinnad, määrad ja rühmakoodid klapivad.")
+        body += [head + x for x in notes]
+    done = any("erinevused" in e for e in v["tulemus"])
+    state = f"tähelepanekuid {n}" if n else ("korras" if done else "tegemata")
+    return [f"## Meditsiiniseadmete võrdlus avaandmetega: {state}", *body, f"- Allikas: {v['u']}. Erinevuse korral kehtib Riigi Teataja.", ""]
+
+
 def make_report(prev, data, missing):
     lines = [f"# Andmete uuendus {fmt_date(data['meta']['date'])}", ""]
     ns = data["meta"]["sources"]
@@ -2358,6 +2418,7 @@ def make_report(prev, data, missing):
     lines.append("## Põhikoodide kontroll: " + (f"tähelepanekuid {len(crit)}" if crit else "korras"))
     lines += [f"- {w}" for w in crit] or ["- Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas."]
     lines.append("")
+    lines += ms_vordlus_read(data["meta"].get("msVordlus"))
     lines.append("## Allikad")
     for k, s in ns.items():
         old = prev["meta"]["sources"].get(k, {}).get("id") if prev else None

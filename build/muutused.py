@@ -12,21 +12,26 @@ Võrreldakse:
 - muud aktid: jälgitavate paragrahvide tekst;
 - kõigil aktidel: lisad (uus, kehtetu, sisu muutunud).
 """
+import difflib
 import hashlib
 import re
 
-VERSION = 2
+VERSION = 3  # 28.12.2026: pikast sättest jäetakse välja muutumata osa, mitte teksti lõpp
 # Allika põhine versioon: kui mõne akti võrdlusloogika või jälgitavate sätete loetelu muutub, arvutatakse ainult selle kirjed uuesti.
 # ttks, tis ja dokkord: 29.10.2026 lisandusid jälgitavad sätted (dokumenteerimise ja elulõpu tahteavalduse kaart).
-# meditsiiniseadmed: 28.12.2026 loetakse ka 8-kohalised tootekoodid.
-SRC_VERSION = {"metoodika": 3, "ttks": 4, "tis": 4, "dokkord": 3, "meditsiiniseadmed": 3}
+# meditsiiniseadmed: 28.12.2026 loetakse ka 8-kohalised tootekoodid ja tooteid võrreldakse rühma kaupa.
+SRC_VERSION = {"metoodika": 4, "ttks": 5, "tis": 5, "dokkord": 4, "meditsiiniseadmed": 4}
 
 
 def version(src):
     return SRC_VERSION.get(src, VERSION)
+
+
 MAX_PARS = 40       # muutunud paragrahve ühe kirje kohta
 MAX_LO = 6          # muutunud lõikeid paragrahvi kohta
-TXT = 700           # lõike teksti pikkus
+TXT = 700           # kuni selle pikkusega lõige näidatakse tervikuna
+MAX_TXT = 6000      # pikima näidatava lõike pikkus pärast muutumata osa väljajätmist
+KONTEKST = 14       # mitu muutumata sõna jääb kummalegi poole muutust
 UNSUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
@@ -35,9 +40,47 @@ def norm(s):
 
 
 def cut(s):
-    if s is None:
-        return None
-    return s if len(s) <= TXT else s[:TXT].rsplit(" ", 1)[0] + " …"
+    if s is None or len(s) <= MAX_TXT:
+        return s
+    return s[:MAX_TXT].rsplit(" ", 1)[0] + " … (tekst jätkub Riigi Teatajas)"
+
+
+def _skip(words, head, tail):
+    """Pikk muutumata lõik: algusest head ja lõpust tail sõna, vahele „…“ ja selle punkti number, kuhu lõpuosa kuulub."""
+    if len(words) <= head + tail + 6:
+        return words
+    end = words[len(words) - tail:] if tail else []
+    mid = words[head:len(words) - tail]
+    mark = next((w for w in reversed(mid) if re.fullmatch(r"\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*\)", w)), None) if end else None
+    return words[:head] + ["…"] + ([mark, "…"] if mark else []) + end
+
+
+def shorten(a, b):
+    """Lõike tekst enne ja pärast. Pikast tekstist jäetakse välja lõigud, mis ei muutunud (mõlemast ühed ja samad),
+    nii et iga muutus on näha. Uus või kehtetu lõige näidatakse tervikuna."""
+    if not a or not b or max(len(a), len(b)) <= TXT:
+        return cut(a), cut(b)
+    wa, wb = a.split(), b.split()
+    oa, ob = [], []
+    ops = difflib.SequenceMatcher(None, wa, wb, autojunk=False).get_opcodes()
+    for i, (op, a1, a2, b1, b2) in enumerate(ops):
+        if op == "equal":
+            same = _skip(wa[a1:a2], KONTEKST, 0 if i == len(ops) - 1 else KONTEKST)
+            oa += same
+            ob += same
+        else:
+            oa += wa[a1:a2]
+            ob += wb[b1:b2]
+    return cut(" ".join(oa)), cut(" ".join(ob))
+
+
+def pair_first(la, lb):
+    """Nummerdamata ainus lõige, mis sai uues tekstis numbri (1) (või vastupidi), on sama lõige."""
+    if "-" in la and "-" not in lb and "(1)" in lb and "(1)" not in la:
+        la = {("(1)" if k == "-" else k): v for k, v in la.items()}
+    elif "-" in lb and "-" not in la and "(1)" in la and "(1)" not in lb:
+        lb = {("(1)" if k == "-" else k): v for k, v in lb.items()}
+    return la, lb
 
 
 def par_key(nr):
@@ -80,9 +123,9 @@ def diff_pars(a, b, url_new, url_old):
         pa, pb = a.get(nr), b.get(nr)
         if pa and pb and pa["lo"] == pb["lo"]:
             continue
-        la, lb = (pa or {}).get("lo", {}), (pb or {}).get("lo", {})
+        la, lb = pair_first((pa or {}).get("lo", {}), (pb or {}).get("lo", {}))
         keys = list(dict.fromkeys(list(lb) + list(la)))
-        los = [[("" if k == "-" else k), cut(la.get(k)), cut(lb.get(k))] for k in keys if la.get(k) != lb.get(k)]
+        los = [[("" if k == "-" else k), *shorten(la.get(k), lb.get(k))] for k in keys if la.get(k) != lb.get(k)]
         e = {"par": nr, "n": (pb or pa)["n"], "u": (url_new + "#" + pb["a"]) if pb else (url_old + "#" + pa["a"]),
              "lo": los[:MAX_LO]}
         if len(los) > MAX_LO:
@@ -175,17 +218,48 @@ def met_funds(B, pars):
 
 
 def ms_products(B, xml):
-    _, pdf = B.lisa_pdf(xml)
+    """{kood: {"n": nimi, "g": {rühm: [Tervisekassa piirhind, määr]}}}; üks toode võib olla mitmes rühmas eri määraga."""
     out = {}
-    if not pdf:
-        return out
-    for page in pdf.pages:
-        for tb in page.extract_tables():
-            for r in tb:
-                r = [re.sub(r"\s+", " ", (c or "")).strip() for c in r]
-                if len(r) >= 7 and B.MS_KOOD.fullmatch(r[2]):
-                    out[r[2]] = [r[3], r[0], B.parse_price(r[5]), int(r[6]) if r[6].isdigit() else None]
+    for g, _sub, c, n, _pakend, tk, pct in B.ms_lisa_read(xml)[1]:
+        out.setdefault(c, {"n": n, "g": {}})["g"][g] = [tk, pct]
     return out
+
+
+def ms_renamed(ma, mb):
+    """{vana rühm: uus nimetus}: kadunud rühm, mille toodetest vähemalt pool on ühes ja samas uues rühmas."""
+    ga, gb = {}, {}
+    for src, out in ((ma, ga), (mb, gb)):
+        for c, x in src.items():
+            for g in x["g"]:
+                out.setdefault(g, set()).add(c)
+    ren = {}
+    for g in ga:
+        if g in gb:
+            continue
+        best = max((h for h in gb if h not in ga), key=lambda h: len(ga[g] & gb[h]), default=None)
+        if best and 2 * len(ga[g] & gb[best]) >= len(ga[g]):
+            ren[g] = best
+    return ren
+
+
+def diff_ms(ma, mb):
+    ren = ms_renamed(ma, mb)
+    ms = {"uus": [[c, x["n"], " + ".join(x["g"])] for c, x in mb.items() if c not in ma],
+          "kadunud": [[c, x["n"], " + ".join(x["g"])] for c, x in ma.items() if c not in mb],
+          "hind": [], "pct": [], "ryhm": []}
+    for c, x in mb.items():
+        if c not in ma:
+            continue
+        old, new = {ren.get(g, g): v for g, v in ma[c]["g"].items()}, x["g"]
+        pairs = [(old[g], new[g]) for g in new if g in old]
+        if not pairs and len(old) == len(new) == 1:  # toode läks ühest rühmast teise
+            pairs = [(*old.values(), *new.values())]
+        for i, k in ((0, "hind"), (1, "pct")):
+            for v in dict.fromkeys((a[i], b[i]) for a, b in pairs if a[i] != b[i]):
+                ms[k].append([c, x["n"], *v])
+        if set(old) != set(new):
+            ms["ryhm"].append([c, x["n"], [[g, v[1]] for g, v in old.items()], [[g, v[1]] for g, v in new.items()]])
+    return ms
 
 
 # ----------------------------------------------------------------- ühe paari vahe
@@ -242,11 +316,7 @@ def diff_pair(B, key, cfg, a, b, xa, xb):
             e["abiv"] = abiv
         e["pars"] = diff_pars(par_texts(pa, tables=True), par_texts(pb, tables=True), url_b, url_a)
     elif key == "meditsiiniseadmed":
-        ma, mb = ms_products(B, xa), ms_products(B, xb)
-        ms = {"uus": [[c, mb[c][0], mb[c][1]] for c in mb if c not in ma],
-              "kadunud": [[c, ma[c][0], ma[c][1]] for c in ma if c not in mb],
-              "hind": [[c, mb[c][0], ma[c][2], mb[c][2]] for c in mb if c in ma and ma[c][2] != mb[c][2]],
-              "pct": [[c, mb[c][0], ma[c][3], mb[c][3]] for c in mb if c in ma and ma[c][3] != mb[c][3]]}
+        ms = diff_ms(ms_products(B, xa), ms_products(B, xb))
         if any(ms.values()):
             e["ms"] = ms
         e["pars"] = diff_pars(par_texts(pa, tables=True), par_texts(pb, tables=True), url_b, url_a)

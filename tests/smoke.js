@@ -538,6 +538,21 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
     expired.close();
   }
 
+  // „Mis muutus“: meditsiiniseadme rühma muutus ja pika sätte punktid eraldi ridadel.
+  {
+    const data = JSON.parse(DATA_RAW);
+    data.muutused = [{ src: 'meditsiiniseadmed', k: 'ryhmatest', tul: true, n: 'Testloetelu', lyh: 'Meditsiiniseadmed',
+      u: 'https://www.riigiteataja.ee/akt/1', eu: 'https://www.riigiteataja.ee/akt/2', alates: '2027-01-01', ealates: '2026-07-01',
+      ms: { uus: [], kadunud: [], hind: [], pct: [], ryhm: [['1', 'Kott', [['A', 50]], [['A', 50], ['B', 90]]], ['2', 'Puusatugi', [['A', 90]], [['C', 90]]], ['3', 'Sukk', [['A', 90], ['B', 90]], [['A', 90]]]] },
+      pars: [{ par: '§ 1', n: 'Säte', u: 'https://www.riigiteataja.ee/akt/1', lo: [['', 'Alus: 1) esimene; 2) vana', 'Alus: 1) esimene; 2) uus']] }] }];
+    const a = await boot({ search: '?k=u:ryhmatest', files: { 'data/data.json': JSON.stringify(data) } });
+    const t = a.res().textContent;
+    check('rühma muutus: lisandus, vahetus ja väljajäämine', t.includes('lisandus: B (90%)') && t.includes('A (90%) → C (90%)') && t.includes('välja: B (90%)') && t.includes('alles: A (50%)'));
+    check('muutunud sätte punktid on eraldi ridadel', a.res().querySelectorAll('.ud-new br').length === 2 && a.res().querySelector('.ud-new ins')?.textContent === 'uus');
+    check('rühma muutuste vaade ilma vigadeta', !a.errors.length, noErr(a));
+    a.close();
+  }
+
   // Kui kaldume uude aastasse, ei tohi ennustada kontrollimata andmete kehtivust.
   {
     const clock = { now: Date.parse('2026-12-30T12:00:00Z') };

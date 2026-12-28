@@ -3,6 +3,11 @@
 ## Põhikoodide kontroll: korras
 - Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas.
 
+## Meditsiiniseadmete võrdlus avaandmetega: tähelepanekuid 1
+- Loetelu alates 01.07.2026 (2263 rida): Tervisekassa piirhind erineb 1 real: 8078471 lisas 120,00 €, avaandmetes 110,00 €
+- Loetelu alates 01.01.2027 (2355 rida): kõik koodid, hinnad, määrad ja rühmakoodid klapivad.
+- Allikas: https://msa.tehik.ee/avalik/avaandmed. Erinevuse korral kehtib Riigi Teataja.
+
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
 - Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [115122026015](https://www.riigiteataja.ee/akt/115122026015) alates 01.01.2027
@@ -51,9 +56,10 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
+- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error [Errno 104] Connection reset by peer>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
-- Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
+- Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error [Errno 104] Connection reset by peer>)
+- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet

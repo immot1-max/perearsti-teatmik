@@ -1130,7 +1130,7 @@
     if (it.fondPct) p.push('fondi protsent muutus');
     n1(fundChanges(it).length, 'fondimuutus', 'fondimuutust');
     if (it.abiv) n1(it.abiv.uus.length + it.abiv.kadunud.length + it.abiv.muut.length, 'abivahendi muutus', 'abivahendi muutust');
-    if (it.ms) n1(it.ms.uus.length + it.ms.kadunud.length + it.ms.hind.length + it.ms.pct.length, 'toote muutus', 'toote muutust');
+    if (it.ms) n1(it.ms.uus.length + it.ms.kadunud.length + it.ms.hind.length + it.ms.pct.length + (it.ms.ryhm || []).length, 'toote muutus', 'toote muutust');
     n1((it.pars || []).length + (it.parsVeel || 0), 'säte', 'sätet');
     n1((it.lisad || []).length, 'lisa', 'lisa');
     if (it.tyhi) p.push('sisulist muutust ei leitud');
@@ -1140,7 +1140,7 @@
   function wordDiff(a, b) {
     const A = (a || '').split(/(\s+)/).filter((x) => x !== '');
     const B = (b || '').split(/(\s+)/).filter((x) => x !== '');
-    if (A.length * B.length > 250000) return [esc(a || ''), esc(b || '')];
+    if (A.length * B.length > 6000000) return [esc(a || ''), esc(b || '')];
     const n = A.length, m = B.length;
     const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
     for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -1208,6 +1208,15 @@
     if (it.ms) {
       h += uTable(it, 'ms-hind', 'Meditsiiniseadmete hinnamuutused', ['Kood', 'Toode', 'TK piirhind'], it.ms.hind, ([c, n, a, b]) => `<tr><td><span class="code">${esc(c)}</span></td><td>${esc(n)}</td><td class="num">${a != null ? fmtEur(a) : '–'} → ${b != null ? fmtEur(b) : '–'}</td></tr>`);
       h += uTable(it, 'ms-pct', 'Hüvitise määra muutused', ['Kood', 'Toode', 'Määr'], it.ms.pct, ([c, n, a, b]) => `<tr><td><span class="code">${esc(c)}</span></td><td>${esc(n)}</td><td class="num">${a ?? '–'}% → ${b ?? '–'}%</td></tr>`);
+      // Ainult see, mis muutus: „vana → uus“, „lisandus …“ või „välja …“; alles jäänud rühm nimetatakse järel.
+      const groups = (gs) => gs.map(([g, p]) => esc(g) + (p == null ? '' : ` (${p}%)`)).join(', ');
+      const groupMove = (a, b) => {
+        const gone = a.filter(([g]) => !b.some(([x]) => x === g)), added = b.filter(([g]) => !a.some(([x]) => x === g));
+        const kept = b.filter(([g]) => a.some(([x]) => x === g));
+        const what = gone.length && added.length ? `${groups(gone)} → ${groups(added)}` : added.length ? `lisandus: ${groups(added)}` : `välja: ${groups(gone)}`;
+        return what + (kept.length ? `<br><span class="small">alles: ${groups(kept)}</span>` : '');
+      };
+      h += uTable(it, 'ms-ryhm', 'Rühma muutused', ['Kood', 'Toode', 'Rühm'], it.ms.ryhm, ([c, n, a, b]) => `<tr><td><span class="code">${esc(c)}</span></td><td>${esc(n)}</td><td>${groupMove(a, b)}</td></tr>`);
       h += uTable(it, 'ms-uus', 'Uued tooted', ['Kood', 'Toode', 'Rühm'], it.ms.uus, ([c, n, g]) => `<tr><td><span class="code">${esc(c)}</span></td><td>${esc(n)}</td><td>${esc(g)}</td></tr>`);
       h += uTable(it, 'ms-kadunud', 'Loetelust välja jäänud tooted', ['Kood', 'Toode', 'Rühm'], it.ms.kadunud, ([c, n, g]) => `<tr><td><span class="code">${esc(c)}</span></td><td>${esc(n)}</td><td>${esc(g)}</td></tr>`);
     }
@@ -1216,7 +1225,9 @@
       h += `<h4>Muutunud sätted (${it.pars.length + (it.parsVeel || 0)})</h4>` + it.pars.map((p) => {
         const los = p.lo.map(([nr, a, b]) => {
           const [da, db] = wordDiff(a, b);
-          return `<div class="ud">${nr ? `<div class="ud-h">${esc(nr)}</div>` : ''}${a ? `<div class="ud-old"><span>Varem</span>${da}</div>` : ''}<div class="ud-new"><span>Nüüd</span>${b ? db : '<i>kehtetu</i>'}</div></div>`;
+          // Punktid „1) … 2) …“ eraldi reale, muidu on pikk uus säte üks tekstiplokk.
+          const lines = (t) => t.replace(/([;:.…](?:<\/(?:ins|del)>)?) (?=(?:<(?:ins|del)>)?\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*\) )/g, '$1<br>');
+          return `<div class="ud">${nr ? `<div class="ud-h">${esc(nr)}</div>` : ''}${a ? `<div class="ud-old"><span>Varem</span>${lines(da)}</div>` : ''}<div class="ud-new"><span>Nüüd</span>${b ? lines(db) : '<i>kehtetu</i>'}</div></div>`;
         }).join('');
         return `<details class="udiff"${openAll || (reT && reT.test(p.n)) ? ' open' : ''}><summary><b>${esc(p.par)}</b> ${hl(p.n, re)}${p.uus ? ' <span class="badge muutus">uus</span>' : ''}${p.kehtetu ? ' <span class="badge warn">kehtetu</span>' : ''}</summary>${los}${p.veel ? `<p class="small">… ja veel ${p.veel} lõiget</p>` : ''}<p class="small"><a href="${esc(p.u)}" target="_blank" rel="noopener">Ava säte Riigi Teatajas ↗</a></p></details>`;
       }).join('') + (it.parsVeel ? `<p class="small">… ja veel ${it.parsVeel} paragrahvi (vaata Riigi Teatajast).</p>` : '');
@@ -1224,7 +1235,7 @@
     if ((it.lisad || []).length) {
       h += '<h4>Lisad</h4><div class="actions">' + it.lisad.map(([n, st, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}: ${esc(st)} ↗</a>`).join('') + '</div>';
     }
-    h += '<p class="small">Võrdlus tehakse automaatselt kahe Riigi Teatajas avaldatud redaktsiooni tekstist. Õiguslikult kehtib alati Riigi Teataja tekst.</p>';
+    h += '<p class="small">Võrdlus tehakse automaatselt kahe Riigi Teatajas avaldatud redaktsiooni tekstist. Pikast sättest on muutumata osa välja jäetud (märk „…“). Õiguslikult kehtib alati Riigi Teataja tekst.</p>';
     return h;
   }
   function kuluHtml(it, rows) {
