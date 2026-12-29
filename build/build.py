@@ -1513,6 +1513,9 @@ def build(args):
                                 for x in soel_items] + [soel_meta["warn"]], ensure_ascii=False).encode())
     with open(os.path.join(HERE, "teemad.json"), encoding="utf-8") as f:
         teemad_cfg = json.load(f)
+    with open(os.path.join(HERE, "lepingu_koodid.json"), encoding="utf-8") as f:
+        lepingu_cfg = json.load(f)
+    aux_hash.update(json.dumps(lepingu_cfg, ensure_ascii=False, sort_keys=True).encode())
     # Allika „jargmine“: uue aasta fail, mille Tervisekassa avaldas ette (nt lepingu lisad); kehtib alates oma kuupäevast.
     for a in teemad_cfg.get("allikad", {}).values():
         nxt = a.pop("jargmine", None)
@@ -1726,6 +1729,7 @@ def build(args):
     # 5. Toru
     newer, ended = toru_age(toru_loaded[1], chains["ttl"], ttl["alates"], by_code, prev, cache)
     toru_meta = merge_toru(toru_loaded, by_code, items, newer, ended)
+    merge_lepingu_koodid(lepingu_cfg, by_code, items)
 
     # 5b. kvaliteedisüsteem (metoodika § 8) ja lisapädevused
     with open(os.path.join(HERE, "ks_notes.json"), encoding="utf-8") as f:
@@ -2256,6 +2260,17 @@ def merge_toru(loaded, by_code, items, newer=None, ended=()):
     if newer:
         out.update(vana=newer[-1], valjas=dropped)
     return out
+
+
+def merge_lepingu_koodid(cfg, by_code, items):
+    """Lepingu kodeerimisjuhendi pearahasisesed koodid, mida loetelus ega Torus (veel) ei ole."""
+    for code, x in cfg["koodid"].items():
+        if code in by_code:
+            continue
+        it = {"t": "s", "c": code, "n": x["n"], "p": 0.0, "src": "leping", "url": cfg["allikas"]["u"], "an": cfg["allikas"]["n"],
+              "zl": "pearahasisene", "tp": {"p": 0.0, "from": x["alates"], "hk": "PEREARSTIABI"}}
+        by_code[code] = it
+        items.append(it)
 
 
 def toru_age(seisuga, chain, ttl_from, by_code, prev, cache):

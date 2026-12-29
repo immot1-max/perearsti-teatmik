@@ -1492,7 +1492,7 @@
     if (it.t === 's') {
       let h = serviceNotice(it.c) + '<dl class="kv">';
       if (zeroLabel(it)) {
-        h += `<div><dt>Piirhind</dt><dd>${zeroLabel(it) === 'pearahasisene' ? 'Pearahasisene tegevuse kood' : 'Statistiline kood'} (Torus piirhind 0 €)</dd></div>`;
+        h += `<div><dt>Piirhind</dt><dd>${zeroLabel(it) === 'pearahasisene' ? 'Pearahasisene tegevuse kood' : 'Statistiline kood'} (${it.src === 'leping' ? `piirhind 0 €${it.tp && it.tp.from ? `, kehtib alates ${fmtDate(it.tp.from)}` : ''}` : 'Torus piirhind 0 €'})</dd></div>`;
       } else if (it.p != null) {
         const tp = it.tp || {};
         let extra = tp.from ? `kehtib alates ${fmtDate(tp.from)}` : '';
@@ -1522,10 +1522,12 @@
         h += `<div><dt>Allikas</dt><dd>Tervishoiuteenuste loetelu ${esc(it.par)} ${esc(it.pt)}${it.sub ? ` (${esc(it.sub)})` : ''} <a href="${esc(it.url)}" target="_blank" rel="noopener">Riigi Teataja ↗</a></dd></div>`;
       } else if (it.src === 'toru') {
         h += `<div><dt>Allikas</dt><dd>Ainult Toru failis (${esc(d.meta.toru?.file || '')}); kehtiva loetelu tabelites koodi ei ole.</dd></div>`;
+      } else if (it.src === 'leping') {
+        h += `<div><dt>Allikas</dt><dd>${esc(it.an)}; loetelus ega teatmiku Toru failis koodi ei ole. <a href="${esc(it.url)}" target="_blank" rel="noopener">Juhend ↗</a></dd></div>`;
       } else if (it.src === 'metoodika') {
         h += `<div><dt>Allikas</dt><dd>Kood on metoodika § 6 loetelus, kuid kehtiva tervishoiuteenuste loetelu tabelites ega Torus seda ei leidu. <a href="${esc(it.url)}" target="_blank" rel="noopener">Säte ↗</a></dd></div>`;
       }
-      if (it.tp && it.tp.hk) h += `<div><dt>Toru liik</dt><dd>${esc(it.tp.hk)}</dd></div>`;
+      if (it.src !== 'leping' && it.tp && it.tp.hk) h += `<div><dt>Toru liik</dt><dd>${esc(it.tp.hk)}</dd></div>`;
       if (it.muud) h += `<div><dt>Esineb ka</dt><dd>${it.muud.map((m) => esc(m.par)).join(', ')}</dd></div>`;
       h += '</dl>';
       if (it.tmis) h += `<p class="note">Toru failis on selle koodi hind ${fmtEur(it.tp.p)}, mis erineb kehtivast loetelust. Õiguslikult kehtib loetelu hind.</p>`;

@@ -256,3 +256,14 @@ def test_meditsiiniseadme_kood_7_ja_8_kohta():
     """01.01.2027 lisas on 101 uut toodet 8-kohalise koodiga; varem luges ehitaja ainult 7-kohalisi ja jättis need vaikselt välja."""
     assert B.MS_KOOD.fullmatch("7002087") and B.MS_KOOD.fullmatch("80070072")
     assert not B.MS_KOOD.fullmatch("Meditsiiniseadme kood") and not B.MS_KOOD.fullmatch("800700721")
+
+
+def test_lepingu_koodid_do_not_override_toru():
+    cfg = {"allikas": {"n": "Juhend", "u": "https://example.test/j.pdf"},
+           "koodid": {"9055": {"alates": "2027-01-01", "n": "Grupp"}, "9056": {"alates": "2027-01-01", "n": "Kauggrupp"}}}
+    olemas = {"t": "s", "c": "9055", "n": "Torust", "p": 0.0, "src": "toru"}
+    items, by_code = [olemas], {"9055": olemas}
+    B.merge_lepingu_koodid(cfg, by_code, items)
+    assert by_code["9055"] is olemas
+    assert by_code["9056"]["src"] == "leping" and by_code["9056"]["tp"]["from"] == "2027-01-01"
+    assert [x["c"] for x in items] == ["9055", "9056"]

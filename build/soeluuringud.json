@@ -102,6 +102,7 @@
         "Välja jäävad eluaegsed mittesuitsetajad (alla 100 sigareti elu jooksul), viimase 5 aasta jooksul kopsuvähi (C34) diagnoosi saanud, need, kelle üldseisund ei võimalda kasvajavastast ravi (ECOG > 2), ja need, kellel on viimase aasta jooksul tehtud rindkere KT.",
         "Iga riskihinnatud patsiendi kohta esitatakse raviarve: põhidiagnoos Z13.8, raskusaste 1 (madal risk) või 2 (kõrge risk) ja nõustamise korral pearahasisene kood 9155.",
         "Kõrge riski ja nõusoleku korral vormistab perearst saatekirja MDKT uuringule (dokumendi tüüp „Saatekiri uuringule“, kood 63.5) ja märgib sellele riskiskoori.",
+        "Tulemustasu: juhtprojektis osalenud perearst saab 10 € iga kaasatud inimese eest (raviarve koodiga 9155), kui kaasatud on vähemalt 90% nimistu sihtrühmast; alates 01.01.2027 ka pärast esimest projektiaastat (perearstiabi lepingu lisa 2 p 8.3).",
         "Edasi jälgib koordinaator: ebaselge leiu korral kordusuuring 3–6 kuu pärast, positiivse leiu korral pulmonoloogi või torakaalkirurgi konsultatsioon."
       ],
       "syn": ["kvsu", "kopsuvähk", "kopsuvähi sõeluuring", "mdkt", "ldct", "madaladoosiline kt", "plco", "plcom2012", "suitsetaja", "z13.8"]
