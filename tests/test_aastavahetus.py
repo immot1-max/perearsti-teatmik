@@ -267,3 +267,16 @@ def test_lepingu_koodid_do_not_override_toru():
     assert by_code["9055"] is olemas
     assert by_code["9056"]["src"] == "leping" and by_code["9056"]["tp"]["from"] == "2027-01-01"
     assert [x["c"] for x in items] == ["9055", "9056"]
+
+
+def test_uus2027_config_is_consistent():
+    with open(os.path.join(os.path.dirname(B.__file__), "uus2027.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
+    with open(os.path.join(os.path.dirname(B.__file__), "teemad.json"), encoding="utf-8") as f:
+        teemad = json.load(f)
+    kaardid = {t["k"] for t in teemad["teemad"]}
+    for g in cfg["ryhmad"]:
+        for r in g["read"]:
+            assert r["p"] and r["s"] and r["allikas"]
+            assert all(a in teemad["allikad"] for a in r["allikas"] if isinstance(a, str)), r["p"]
+            assert r.get("kaart") is None or r["kaart"] in kaardid, r["p"]

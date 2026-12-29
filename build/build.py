@@ -1144,6 +1144,28 @@ def build_teemad(cfg, sources, par_text, dyn, lisad, text_at=None):
     return items, warn
 
 
+def build_uus(cfg, allikad, *args):
+    """Vaheleht „Uus 2027“ (build/uus2027.json): read ehitatakse ja kontrollitakse nagu teemakaartide read."""
+    cards = [dict({k: v for k, v in g.items() if k in ("k", "n", "read", "ule")}, grupp="uus", sn=f'Uus {cfg["aasta"]}: {g["n"]}') for g in cfg["ryhmad"]]
+    built, warn = build_teemad({"allikad": allikad, "teemad": cards}, *args)
+    out = {"aasta": cfg["aasta"], "seis": cfg["kontrollitud"], "ryhmad": []}
+    for g, it in zip(cfg["ryhmad"], built):
+        rows = []
+        for r, row in zip(g["read"], it["r"]):
+            d = r.get("alates")
+            if d:
+                row["d"] = d
+                if d > TODAY.isoformat():  # tulevane redaktsioon: link otse sinna, mitte kehtiva sätte juurde
+                    row["a"] = [{"n": a["n"], "u": a["u"]} if "(alates " in a["n"] else a for a in row["a"]]
+            for k in ("top", "kaart"):
+                if r.get(k):
+                    row[k] = r[k]
+            rows.append(row)
+        out["ryhmad"].append({"k": g["k"], "n": g["n"], "r": rows})
+    known = {t for g in cfg["ryhmad"] for t in [r.get("kaart") for r in g["read"]] if t}
+    return out, warn, known
+
+
 def link_teema_codes(cfg, by_code, text_rules, rules, sources):
     """Teemakaardi väli „koodid“: koodikirjele kaardi viide (tm), vajadusel perearstiabi tunnus ja koodi liik,
     ning kaardis nimetatud sätete lõiked koodi tingimusteks (ka siis, kui lõige koodi ise ei nimeta)."""
@@ -1515,6 +1537,8 @@ def build(args):
         teemad_cfg = json.load(f)
     with open(os.path.join(HERE, "lepingu_koodid.json"), encoding="utf-8") as f:
         lepingu_cfg = json.load(f)
+    with open(os.path.join(HERE, "uus2027.json"), encoding="utf-8") as f:
+        uus_cfg = json.load(f)
     aux_hash.update(json.dumps(lepingu_cfg, ensure_ascii=False, sort_keys=True).encode())
     # Allika „jargmine“: uue aasta fail, mille Tervisekassa avaldas ette (nt lepingu lisad); kehtib alates oma kuupäevast.
     for a in teemad_cfg.get("allikad", {}).values():
@@ -1910,6 +1934,11 @@ def build(args):
     teema_items, teema_warn = build_teemad(teemad_cfg, sources, par_text, dyn, lisad, text_at)
     teema_warn = ref_warn + hu_warn + imm_warn + ml.get("warn", []) + fund_warn + fut_warn + teema_warn
     items.extend(teema_items)
+    uus, uus_warn, uus_kaardid = build_uus(uus_cfg, teemad_cfg["allikad"], sources, par_text, dyn, lisad, text_at)
+    teema_warn += uus_warn
+    puudu = uus_kaardid - {t["k"] for t in teemad_cfg["teemad"]}
+    if puudu:
+        teema_warn.append(f"Uus {uus_cfg['aasta']}: tundmatu teemakaart {', '.join(sorted(puudu))}")
     teema_warn += link_teema_codes(teemad_cfg, by_code, text_rules, rules, sources)
     rta_rules, rta_missing = rta_reeglid.attach(rta_cfg, by_code)
     rta_meta["notes"] = list(rta_meta.get("notes") or []) + rta_missing
@@ -1988,7 +2017,7 @@ def build(args):
     kulu = ml.get("kulu")
     if kulu:
         meta["kulu"] = {"lisa": kulu["lisa"], "u": kulu["u"], "son": kulu["son"], "vigased": kulu["vigased"]}
-    data = {"meta": meta, "items": items, "rules": rules, "rta": rta_rules, "muutused": muut,
+    data = {"meta": meta, "items": items, "rules": rules, "rta": rta_rules, "muutused": muut, "uus": uus,
             "kulu": {"res": kulu["res"], "c": kulu["c"]} if kulu else None}
     # Avaldamise värav: kui andmeid on eelmisest märgatavalt vähem (allika kuju muutus ja parser ei leia enam midagi),
     # jääb avaldatud seis alles ja ehitus katkeb veaga; töövoog avab selle kohta teate.

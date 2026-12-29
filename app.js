@@ -49,6 +49,7 @@
   // mida näidatakse ilma otsinguta ja millised kategooriakiibid on reas. „Avaleht“ näitab kõike nagu varem.
   const TABS = [
     { k: 'avaleht', n: 'Avaleht' },
+    { k: 'uus', n: 'Uus 2027', sn: '2027' }, // sisu andmefaili väljal uus (build/uus2027.json)
     { k: 'rahastus', n: 'Rahastus' },
     { k: 'noud', n: 'Seadused ja nõuded', sn: 'Nõuded' },
     { k: 'kys', n: 'Küsimustikud ja infolehed', sn: 'Küsimustikud' },
@@ -56,6 +57,7 @@
   ];
   const tabName = (k) => (TABS.find((t) => t.k === k) || TABS[0]).n;
   const TAB_CHIPS = {
+    uus: [],
     rahastus: ['s', 'fund', 'q', 'v', 'b', 'pa'],
     noud: ['j', 'l', 'a', 'm', 'u'],
     kys: [],
@@ -1896,6 +1898,26 @@
       + `<div class="actions rjact">${more ? `<button class="btn solid" data-tab="rj">Kõik ravijuhendid (${rjAll.length})</button>` : ''}${linkBtn('rj-pj')}${linkBtn('abr')}</div>`
       + '<p class="hint">Otsi juhendi nime, teema või lisa sisu järgi (nt „tonsilliit“, „KNH“, „SCORE2“). Juhendi kirjes on kood, kuupäevad, lisade otselingid ja patsiendijuhend.</p>'));
 
+    if (tab === 'uus' && d.uus) {
+      const small = !!mobile?.matches; // telefonis on teemad kokku volditud
+      const box = small ? fold : section;
+      const U = d.uus, day = `${U.aasta}-01-01`;
+      const rows = U.ryhmad.flatMap((g, gi) => g.r.map((r, i) => ({ r, id: `uus-${gi}-${i}` })));
+      const uRow = (r, id) => {
+        const card = r.kaart && state.teemaByKey[r.kaart];
+        const due = r.d && r.d <= todayIso();
+        return `<div class="rule uusr" id="${id}" tabindex="-1"><h3>${esc(r.p)}${r.d && r.d !== day ? ` <span class="badge ${due ? 'muutus' : 'warn'}">alates ${fmtDate(r.d)}</span>` : ''}</h3><p>${esc(r.s)}</p>`
+          + `<div class="uusl">${card ? `<button class="badge teema ${tgCls(card.g)}" data-focus="${card._id}">Kaart: ${esc(card.sn)}</button>` : ''}`
+          + (r.kd || []).map((c) => `<button class="code" data-q="${esc(c)}" title="Otsi koodi">${esc(c)}</button>`).join('') + ` ${srcChips(r.a)}</div></div>`;
+      };
+      const acts = uu.filter((x) => x.alates.startsWith(String(U.aasta))).sort((a, b) => a.alates.localeCompare(b.alates));
+      el.results.innerHTML = tabHint(`Kõik teadaolevad ${U.aasta}. aasta muudatused ühes kohas (seis ${fmtDate(U.seis)}). Kuupäevata muudatus kehtib alates ${fmtDate(day)}.`)
+        + section('Kõige olulisem', `<div class="uustop">${rows.filter((x) => x.r.top).map((x) => `<button class="uust" data-act="uus-goto" data-id="${x.id}"><b>${esc(x.r.top)}</b><small>${x.r.d === day ? fmtDate(day) : 'alates ' + fmtDate(x.r.d)}</small></button>`).join('')}</div>`)
+        + U.ryhmad.map((g, gi) => box(`${esc(g.n)}${small ? ` (${g.r.length})` : ''}`, `<div class="rules uus">${g.r.map((r, i) => uRow(r, `uus-${gi}-${i}`)).join('')}</div>`)).join('')
+        + (acts.length ? box(`Õigusaktide redaktsioonid ${U.aasta}${small ? ` (${acts.length})` : ''}`, `<p class="hint">Riigi Teatajas avaldatud muudatused; loend täieneb ise. Ava rida, et näha varasemat ja uut sõnastust, koode ja hindu.</p><div class="ulist">`
+          + acts.map((x) => `<button class="urow${x.tul ? ' fut' : ''}" data-focus="${x._id}"><span class="ud8">${fmtDate(x.alates)}</span><span class="un"><b>${esc(x.n)}</b><small>${esc(uSummary(x))}</small></span></button>`).join('') + '</div>') : '');
+      return;
+    }
     if (tab === 'rahastus') {
       el.results.innerHTML = tabHint('Perearsti fondid, pearaha, lisatasud, kvaliteedisüsteem ja sõeluuringud.')
         + fundsHtml('Fondid (metoodika § 6)')
@@ -1967,7 +1989,8 @@
     }).join('') : '';
     const shortcuts = tasks ? section('Sagedased tööülesanded', `<div class="tasks">${tasks}<button class="task" data-filter="rhk">RHK-10 otsing</button></div>`) : '';
     const status = '<div class="status" id="status"></div>';
-    el.results.innerHTML = '<section id="favorites" class="section" aria-labelledby="fav-title"></section>'
+    const uusBar = d.uus ? `<button class="uusbar" data-tab="uus"><b>Mis on uut ${d.uus.aasta}</b><small>${d.uus.ryhmad.reduce((n, g) => n + g.r.length, 0)} punkti teemade kaupa →</small></button>` : '';
+    el.results.innerHTML = uusBar + '<section id="favorites" class="section" aria-labelledby="fav-title"></section>'
       + (compact
         ? shortcuts + changes + section('Teemavaldkonnad', `<div class="topics">${topics}</div>`)
           + fold('Andmete seis ja allikad', status) + fold('Värvid ja kasutamine', help)
@@ -2011,7 +2034,7 @@
 
   function renderTabs() {
     if (!el.tabs) return;
-    el.tabs.innerHTML = TABS.map((t) => `<button class="tab${t.sn ? ' has-sn' : ''}" data-tab="${t.k}" aria-current="${state.tab === t.k ? 'page' : 'false'}"><span class="tl">${esc(t.n)}</span>${t.sn ? `<span class="ts">${esc(t.sn)}</span>` : ''}</button>`).join('');
+    el.tabs.innerHTML = TABS.filter((t) => t.k !== 'uus' || state.data?.uus).map((t) => `<button class="tab${t.sn ? ' has-sn' : ''}" data-tab="${t.k}" aria-current="${state.tab === t.k ? 'page' : 'false'}"><span class="tl">${esc(t.n)}</span>${t.sn ? `<span class="ts">${esc(t.sn)}</span>` : ''}</button>`).join('');
     // Kitsal ekraanil ei pruugi kõik vahelehed mahtuda: valitud vaheleht keritakse nähtavale ja parem serv hajub, kui midagi jääb peitu.
     const cur = el.tabs.querySelector('[aria-current="page"]');
     if (cur) {
@@ -2411,6 +2434,14 @@
         const key = t.dataset.topic;
         const template = 'Perearsti teatmiku tagasiside\n' + (key ? 'Teemakaart ' + key + '\nParandus ja viide\n' : 'Soovisin leida\n');
         copy(template, 'Tagasiside põhi kopeeritud. Ära lisa patsiendiandmeid.');
+        return;
+      }
+      if (t.dataset.act === 'uus-goto') {
+        const row = document.getElementById(t.dataset.id);
+        const box = row?.closest('details');
+        if (box) box.open = true;
+        row?.scrollIntoView({ block: 'start' });
+        row?.focus({ preventScroll: true });
         return;
       }
       if (t.dataset.act === 'clear') { clearSearch(); return; }

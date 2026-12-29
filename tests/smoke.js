@@ -134,10 +134,27 @@ const itemsOf = (t) => DATA.items.map((it, i) => [it, i]).filter(([it]) => it.t 
   }
 
   // ---------- 1. avaleht ja vahelehed
-  for (const tab of ['', '?tab=rahastus', '?tab=noud', '?tab=kys', '?tab=rj']) {
+  for (const tab of ['', '?tab=uus', '?tab=rahastus', '?tab=noud', '?tab=kys', '?tab=rj']) {
     const a = await boot({ search: tab });
     check(`vaheleht „${tab || 'avaleht'}“ renderdub`, a.sections() > 0 && !/tekkis viga|Laadin andmeid/.test(a.res().textContent) && !a.errors.length, `${a.sections()} jaotist${noErr(a)}`);
     a.close();
+  }
+
+  // Vaheleht „Uus 2027“: iga lühiviide viib reani, kaardid ja koodid on olemas.
+  if (DATA.uus) {
+    for (const mobile of [false, true]) {
+      const a = await boot({ search: '?tab=uus', mobile });
+      const tops = [...a.res().querySelectorAll('[data-act="uus-goto"]')];
+      a.w.Element.prototype.scrollIntoView = () => {};
+      check(`Uus 2027 (${mobile ? 'telefon' : 'arvuti'}): lühiviited, read ja kaardid`, tops.length > 0
+        && a.res().querySelectorAll('.uusr').length === DATA.uus.ryhmad.reduce((n, g) => n + g.r.length, 0)
+        && DATA.uus.ryhmad.every((g) => g.r.every((r) => !r.kaart || DATA.items.some((x) => x.t === 'j' && x.k === r.kaart)))
+        && DATA.uus.ryhmad.every((g) => g.r.every((r) => (r.kd || []).every((c) => DATA.items.some((x) => x.t === 's' && x.c === c)))));
+      a.click(tops[tops.length - 1]);
+      const row = a.w.document.getElementById(tops[tops.length - 1].dataset.id);
+      check(`Uus 2027 (${mobile ? 'telefon' : 'arvuti'}): lühiviide avab rea`, !!row && a.w.document.activeElement === row && (!mobile || row.closest('details')?.open) && !a.errors.length, noErr(a));
+      a.close();
+    }
   }
 
   // Telefoni avaleht ja filtrid. Muuda laiust ka poolelioleva otsingu ajal.
