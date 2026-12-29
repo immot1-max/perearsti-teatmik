@@ -45,10 +45,10 @@
 - SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
-## Mis muutus: uued kirjed
-- Abivahendite määrus jõustub 01.01.2027: 51 abivahendi muutust, 1 lisa
-
-## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
+## Teenused: 0 hinnamuutust, 3 uut, 0 eemaldatud, 0 fondimuutust
+- uus: 9055 Psühhoteraapia seanss ühele haigele grupis (2–8 haiget), kui teenust osutab perearstikeskuse vaimse tervise õde
+- uus: 9056 Kaugpsühhoteraapia seanss ühele haigele grupis (2–8 haiget), kui teenust osutab perearstikeskuse vaimse tervise õde
+- uus: 9057 Kaugpsühhoteraapia seanss ühele haigele grupis (2–8 haiget) video teel, kui teenust osutab perearstikeskuse vaimse tervise õde
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
 ## Vähi sõeluuringud (terviseportaal)
@@ -59,11 +59,10 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-29); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-12-29); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
-- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
@@ -72,4 +71,4 @@
 - [raviarve_reeglid_20260904_kodulehele.xlsx](https://tervisekassa.ee/sites/default/files/raviarve_reeglid_20260904_kodulehele.xlsx): 461 reeglit, teatmikus 20 reeglit 51 koodi juures.
 
 
-Kokku: 2644 teenust, 64 meditsiiniseadmete rühma, 951 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 39 teemakaarti, 60 ravijuhendit, 54 linki.
+Kokku: 2647 teenust, 64 meditsiiniseadmete rühma, 951 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 40 teemakaarti, 60 ravijuhendit, 54 linki.
