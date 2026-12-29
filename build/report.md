@@ -45,10 +45,7 @@
 - SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
-## Teenused: 0 hinnamuutust, 3 uut, 0 eemaldatud, 0 fondimuutust
-- uus: 9055 Psühhoteraapia seanss ühele haigele grupis (2–8 haiget), kui teenust osutab perearstikeskuse vaimse tervise õde
-- uus: 9056 Kaugpsühhoteraapia seanss ühele haigele grupis (2–8 haiget), kui teenust osutab perearstikeskuse vaimse tervise õde
-- uus: 9057 Kaugpsühhoteraapia seanss ühele haigele grupis (2–8 haiget) video teel, kui teenust osutab perearstikeskuse vaimse tervise õde
+## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
 ## Vähi sõeluuringud (terviseportaal)
@@ -59,10 +56,10 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-12-29); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
+- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
