@@ -1,4 +1,4 @@
-# Andmete uuendus 28.12.2026
+# Andmete uuendus 29.12.2026
 
 ## Põhikoodide kontroll: korras
 - Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas.
@@ -11,7 +11,7 @@
 ## Allikad
 - Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
 - Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [115122026015](https://www.riigiteataja.ee/akt/115122026015) alates 01.01.2027
-- Abivahendite loetelu, tõendi ja kaardi andmed: [126092026005](https://www.riigiteataja.ee/akt/126092026005) kehtib alates 01.10.2026
+- Abivahendite loetelu, tõendi ja kaardi andmed: [126092026005](https://www.riigiteataja.ee/akt/126092026005) kehtib alates 01.10.2026; tulevikus jõustub: [129122026057](https://www.riigiteataja.ee/akt/129122026057) alates 01.01.2027
 - Mootorsõidukijuhi tervisekontroll ja tervisenõuded: [114072020021](https://www.riigiteataja.ee/akt/114072020021) kehtib alates 17.07.2020
 - Tervisekassa meditsiiniseadmete loetelu: [126062026020](https://www.riigiteataja.ee/akt/126062026020) kehtib alates 01.07.2026; tulevikus jõustub: [110122026008](https://www.riigiteataja.ee/akt/110122026008) alates 01.01.2027
 - Perearstiabi töökorraldus ning tervisekeskuse liigid ja nõuded: [126032026013](https://www.riigiteataja.ee/akt/126032026013) kehtib alates 01.05.2026
@@ -45,6 +45,9 @@
 - SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
+## Mis muutus: uued kirjed
+- Abivahendite määrus jõustub 01.01.2027: 51 abivahendi muutust, 1 lisa
+
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
@@ -56,9 +59,10 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error [Errno 104] Connection reset by peer>)
+- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-29); vaata teemakaart üle (build/teemad.json)
+- Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
-- Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error [Errno 104] Connection reset by peer>)
+- Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
 - Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
