@@ -1,4 +1,4 @@
-# Andmete uuendus 30.12.2026
+# Andmete uuendus 31.12.2026
 
 ## Põhikoodide kontroll: korras
 - Kõik fondide ja SYNLABi koodid on kehtivas loetelus, piirhinnad on olemas.
@@ -9,7 +9,7 @@
 - Allikas: https://msa.tehik.ee/avalik/avaandmed. Erinevuse korral kehtib Riigi Teataja.
 
 ## Allikad
-- Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026
+- Tervisekassa tervishoiuteenuste loetelu: [116062026020](https://www.riigiteataja.ee/akt/116062026020) kehtib alates 01.07.2026; tulevikus jõustub: [131122026093](https://www.riigiteataja.ee/akt/131122026093) alates 03.01.2027
 - Tasu maksmise kohustuse ülevõtmise kord ja tasu arvutamise metoodika: [116062026009](https://www.riigiteataja.ee/akt/116062026009) kehtib alates 01.07.2026; tulevikus jõustub: [115122026015](https://www.riigiteataja.ee/akt/115122026015) alates 01.01.2027
 - Abivahendite loetelu, tõendi ja kaardi andmed: [126092026005](https://www.riigiteataja.ee/akt/126092026005) kehtib alates 01.10.2026; tulevikus jõustub: [129122026057](https://www.riigiteataja.ee/akt/129122026057) alates 01.01.2027
 - Mootorsõidukijuhi tervisekontroll ja tervisenõuded: [114072020021](https://www.riigiteataja.ee/akt/114072020021) kehtib alates 17.07.2020
@@ -42,8 +42,11 @@
 - Päästeteenistujate kutsesobivuse nõuded, sealhulgas füüsilise ettevalmistuse, hariduse- ja tervisenõuded: [110042025009](https://www.riigiteataja.ee/akt/110042025009) kehtib alates 13.04.2025
 - Puuetega inimeste sotsiaaltoetuste seadus (puude raskusastme tuvastamine): [130062026020](https://www.riigiteataja.ee/akt/130062026020) kehtib alates 01.10.2026; tulevikus jõustub: [130062026021](https://www.riigiteataja.ee/akt/130062026021) alates 01.02.2027
 - Puude raskusastme tuvastamise tingimused ja kord ning puudega tööealise inimese toetuse tingimused: [129052025004](https://www.riigiteataja.ee/akt/129052025004) kehtib alates 01.06.2025
-- SYNLABi hinnakiri: 951 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
+- SYNLABi hinnakiri: 946 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
+
+## Mis muutus: uued kirjed
+- TTL jõustub 03.01.2027: 30 uut koodi, 142 kadunud koodi, 1605 hinnamuutust, 40 sätet
 
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
@@ -56,10 +59,12 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Terviseamet: info tervishoiuasutustele (nakkushaigused) (uuendatud 2026-12-29); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: soodusravimid (kehtiv ravimite loetelu, piirhinnad, kokkuvõtlik tabel) (uuendatud 2026-12-30); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
+- Kontrollimata 1 allikat (sait vastas „liiga palju päringuid“; järgmisel korral proovitakse kauem proovimata allikaid esimesena): Euroopa Komisjon: Euroopa terviseandmeruumi määrus ja rakendamise ajakava
 
 ## Ravijuhendid (ravijuhend.ee)
 - 47 ravijuhendit, 11 käsitlusjuhendit, 2 muud juhendit (väljaspool ravijuhend.ee), 8 lisa eelvaadet
@@ -68,4 +73,4 @@
 - [raviarve_reeglid_20260904_kodulehele.xlsx](https://tervisekassa.ee/sites/default/files/raviarve_reeglid_20260904_kodulehele.xlsx): 461 reeglit, teatmikus 20 reeglit 51 koodi juures.
 
 
-Kokku: 2647 teenust, 64 meditsiiniseadmete rühma, 951 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 40 teemakaarti, 60 ravijuhendit, 54 linki.
+Kokku: 2647 teenust, 64 meditsiiniseadmete rühma, 946 SYNLABi analüüsi, 326 abivahendit, 227 sätet, 3 fondi, 11 kvaliteedisüsteemi jaotist, 4 sõeluuringut, 40 teemakaarti, 60 ravijuhendit, 54 linki.
