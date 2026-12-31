@@ -335,6 +335,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .grp.cur { color: var(--ink); font-weight: 500; }
 .rules h4, .detail h4 { margin: 4px 0 0; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .rule { font-size: 0.9rem; }
+.rule .tekst { white-space: pre-line; }
 .ref { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); margin-right: 6px; white-space: nowrap; }
 .text p { margin: 0 0 6px; max-width: 72ch; }
 .text p.li { padding-left: 1.6em; text-indent: -1.6em; }

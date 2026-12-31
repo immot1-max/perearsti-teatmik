@@ -1106,7 +1106,8 @@
     if (!entries) return '';
     return entries.slice(0, short ? 1 : entries.length).map(({ it, lines }) => {
       const date = fmtDate(it.alates);
-      const title = dueChange(it) ? date + ' · kontrolli algallikat' : 'Alates ' + date;
+      const title = (dueChange(it) ? date + ' · kontrolli algallikat' : 'Alates ' + date)
+        + (it.tagasi ? `, tagasiulatuvalt alates ${fmtDate(it.tagasi)}` : '');
       if (short) return `<span class="change-line">${title} · ${esc(lines[0])}</span>`;
       return `<div class="note change-note"><b>${title}</b><div>${lines.map(esc).join('<br>')}</div>
         <a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.lyh || it.n)} · Riigi Teataja ↗</a></div>`;
@@ -1185,6 +1186,8 @@
     const codeBtn = (c) => `<button class="code" data-q="${esc(c)}" title="Ava kood">${esc(c)}</button>`;
     const nameOf = (c, fb) => esc((state.byCode[c] || {}).n || fb || '');
     let h = `<p class="small">${esc(it.n)}: <a href="${esc(it.eu)}" target="_blank" rel="noopener">eelmine redaktsioon (${fmtDate(it.ealates)})</a> → <a href="${esc(it.u)}" target="_blank" rel="noopener">${it.tul && !dueChange(it) ? 'uus redaktsioon, jõustub' : 'redaktsioon'} ${fmtDate(it.alates)}</a>.</p>`;
+    if (it.tagasi) h += `<p class="note">Määrust rakendatakse tagasiulatuvalt: uued koodid, hinnad ja tingimused kehtivad ka ${fmtDate(it.tagasi)} alates osutatud teenustele.${it.alates > todayIso() ? ` Teatmik näitab enne ${fmtDate(it.alates)} koodi juures veel eelmist hinda ja selle all muutust.` : ''}</p>`;
+    if (it.ymber) h += '<p class="small">Loetelu ülesehitus muutus: rakendustingimused on nüüd tabelis koodi juures, mitte eraldi lõigetes. Seepärast ei ole sätete varasemat ja uut sõnastust siin kõrvuti näidatud.</p>';
     if (it.tyhi) h += '<p class="small">Redaktsioonide võrdlusel sisulist muutust ei leitud (nt ainult vormistus või viited).</p>';
     const k = it.kood || {};
     const pct = (a, b) => (a ? (b - a) / a * 100 : null);
@@ -1545,7 +1548,8 @@
         h += '<div class="rules"><h4>Tingimused ja seotud sätted</h4>';
         for (const ri of it.r) {
           const rr = d.rules[ri];
-          h += `<div class="rule"><span class="ref">${esc(srcName(rr.src))} ${esc(rr.par)}</span>${hl(rr.s, re)} <a href="${esc(rr.url)}" target="_blank" rel="noopener">↗</a></div>`;
+          const muu = rr.kd && !rr.kd.includes(it.c) ? `Koodi ${rr.kd.join(', ')} tingimus: ` : '';
+          h += `<div class="rule"><span class="ref">${esc(srcName(rr.src))} ${esc(rr.par)}</span>${esc(muu)}<span class="tekst">${hl(rr.s, re)}</span> <a href="${esc(rr.url)}" target="_blank" rel="noopener">↗</a></div>`;
         }
         h += '</div>';
       }

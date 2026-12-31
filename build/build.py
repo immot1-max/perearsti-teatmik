@@ -370,22 +370,40 @@ def text_of(el):
 
 
 def parse_html_table(s):
+    """HTML-tabel ridadeks. Mitme rea peale ühendatud lahter (rowspan) korratakse igal real, mida see katab:
+    tervishoiuteenuste loetelus (alates 03.01.2027) on nii märgitud mitme koodi ühised tingimused.
+    colspan'i ei laiendata, sest terve rea laiune lahter on alapealkiri. Lahtri lõigud eraldab reavahetus."""
     try:
         doc = lhtml.fromstring(s)
     except Exception:  # noqa: BLE001
         return []
-    rows = []
+    rows, pending = [], {}
     for tr in doc.iter("tr"):
         cells = []
-        for td in tr:
-            if td.tag not in ("td", "th"):
+        own = False  # kas real on ka oma sisu, mitte ainult ülemise rea ühine lahter
+        tds = [td for td in tr if td.tag in ("td", "th")]
+        while tds or len(cells) in pending:
+            col = len(cells)
+            if col in pending:
+                left, txt = pending.pop(col)
+                cells.append(txt)
+                if left > 1:
+                    pending[col] = (left - 1, txt)
                 continue
+            td = tds.pop(0)
             for br in td.iter("br"):
                 br.tail = " " + (br.tail or "")
             for sup in td.iter("sup"):
                 sup.text = (sup.text or "").translate(SUP)
-            cells.append(re.sub(r"\s+", " ", td.text_content()).strip())
-        if any(cells):
+            for el in td.iter("p", "li"):
+                el.tail = "\n" + (el.tail or "")
+            txt = "\n".join(t for t in (re.sub(r"\s+", " ", x).strip() for x in td.text_content().split("\n")) if t)
+            span = td.get("rowspan") or ""
+            if span.isdigit() and int(span) > 1:
+                pending[col] = (int(span) - 1, txt)
+            own = own or bool(txt)
+            cells.append(txt)
+        if own:
             rows.append(cells)
     return rows
 
@@ -421,17 +439,21 @@ def walk_act(xml):
     root = ET.fromstring(strip_files(xml).encode("utf-8"))
     out = []
 
+    def title(el, name):  # pealkiri võib olla rasvase kirja sees (<b>), siis on elemendi enda tekst tühi
+        t = el.find(NS + name)
+        return re.sub(r"\s+", " ", "".join(t.itertext())).strip() if t is not None else ""
+
     def visit(el, ctx):
         tag = el.tag.replace(NS, "")
         if tag == "peatykk":
-            ctx = dict(ctx, ptk=f'{el.findtext(NS + "peatykkNr")}. ptk {el.findtext(NS + "peatykkPealkiri") or ""}'.strip())
+            ctx = dict(ctx, ptk=f'{el.findtext(NS + "peatykkNr")}. ptk {title(el, "peatykkPealkiri")}'.strip())
         if tag == "jagu":
-            ctx = dict(ctx, jagu=f'{el.findtext(NS + "jaguNr")}. jagu {el.findtext(NS + "jaguPealkiri") or ""}'.strip())
+            ctx = dict(ctx, jagu=f'{el.findtext(NS + "jaguNr")}. jagu {title(el, "jaguPealkiri")}'.strip())
         if tag == "paragrahv":
             par = {
                 "id": el.get("id"),
                 "nr": kuvatav(el).rstrip("."),
-                "pealkiri": el.findtext(NS + "paragrahvPealkiri") or "",
+                "pealkiri": title(el, "paragrahvPealkiri"),
                 "ptk": ctx.get("ptk", ""),
                 "loiked": [],
             }
@@ -505,6 +527,7 @@ def table_entries(rows):
     code_col = next(i for i, c in enumerate(hdr) if re.search(r"\bkood\b", c, re.I))
     price_cols = [i for i, c in enumerate(hdr) if i != code_col and re.search(r"piirhind|eurodes|hind", c, re.I)]
     name_col = next((i for i in range(len(hdr)) if i != code_col and i not in price_cols), 0)
+    cond_col = next((i for i, c in enumerate(hdr) if i not in (code_col, name_col, *price_cols) and re.search(r"tingimus|kirjeldus", c, re.I)), None)
     out, sub = [], ""
     for r in rows[hdr_i + 1:]:
         if len(r) != len(hdr):
@@ -523,8 +546,24 @@ def table_entries(rows):
             pv = parse_price(r[pc])
             if pv is not None:
                 prices[hdr[pc]] = pv
-        out.append({"name": name.rstrip("*").strip(), "codes": codes, "prices": prices, "sub": sub, "star": star})
+        out.append({"name": name.rstrip("*").strip(), "codes": codes, "prices": prices, "sub": sub, "star": star,
+                    "cond": re.sub(r"(?:\n\d+\.)+$", "", r[cond_col].strip()) if cond_col is not None else ""})
     return out
+
+
+def viidatud_koodid(txt, par_nr, lo_codes):
+    """Koodid, mille kohta lõige käib ka siis, kui ta neid ei nimeta: „Lõikes 3 nimetatud tervishoiuteenused …“ või
+    „käesolevas paragrahvis nimetatud …“ lause alguses. Väga suure tabeli (nt hambaravi, DRG) üldtingimust koodidele ei lisata."""
+    head = txt[:90]
+    m = re.search(r"[Ll]õi(?:kes|getes) ([\d, –]+(?: ja \d+)?) (?:nimetatud|sätestatud|loetletud)", head)
+    if m:
+        nrs = re.findall(r"\d+", m.group(1))
+    elif re.search(r"käesolevas paragrahvis nimetatud", head, re.I) or head.startswith("Pearaha ja nimistuülest teenusekorralduse lisakomponenti makstakse"):
+        nrs = [n for p, n in lo_codes if p == par_nr]
+    else:
+        return []
+    codes = list(dict.fromkeys(c for n in nrs for c in lo_codes.get((par_nr, n), [])))
+    return codes if len(codes) <= 40 else []
 
 
 # ----------------------------------------------------------------- kvaliteedisüsteem
@@ -1602,6 +1641,7 @@ def build(args):
     ttl = sources["ttl"]
     ttl_pars, _ = walk_act(xmls["ttl"])
     text_rules = []  # (src, par, lõige, tekst)
+    table_rules = {}  # (paragrahv, lõige, tingimuste lahtri tekst): koodid, mille real lahter on
     for par in ttl_pars:
         for lo in par["loiked"]:
             has_tbl = False
@@ -1611,6 +1651,8 @@ def build(args):
                 for e in table_entries(b["rows"]):
                     has_tbl = True
                     for code in e["codes"]:
+                        if e["cond"]:
+                            table_rules.setdefault((par["nr"], lo["nr"], lo["id"], e["cond"]), []).append(code)
                         if code in by_code:
                             by_code[code].setdefault("muud", []).append({"par": par["nr"], "a": lo["id"]})
                             continue
@@ -1730,15 +1772,25 @@ def build(args):
             fund_warn.append(f'{fd["n"]}: metoodikast ei leitud enam tingimust, et teenust osutab perearstiabi osutaja ise (oli § 6 lg 9). Vaata fondi pealkiri ja selgitus üle.')
 
     # 4. reeglid koodide juurde
+    lo_codes = {}  # loetelu (paragrahv, lõike number): selle lõike tabeli koodid
+    for par in ttl_pars:
+        for lo in par["loiked"]:
+            for b in lo["blocks"]:
+                for e in table_entries(b["rows"]) if b["t"] == "tbl" else []:
+                    lo_codes.setdefault((par["nr"], lo["nr"].strip("()")), []).extend(e["codes"])
     for (src_key, par, lo, txt) in text_rules:
-        if not re.search(r"kood", txt, re.I):
+        viidatud = [c for c in viidatud_koodid(txt, par["nr"], lo_codes) if c in by_code] if src_key == "ttl" else []
+        if not viidatud and not re.search(r"kood", txt, re.I):
             continue
         cand = re.findall(r"\b[0-9A-Z]{3,8}\b", txt)
         for a, b in re.findall(r"\b(\d{4,5})\s*[–-]\s*(\d{4,5})\b", txt):
             if 0 < int(b) - int(a) <= 60 and len(a) == len(b):
                 cand += [str(n) for n in range(int(a), int(b) + 1)]
         found = [c for c in dict.fromkeys(cand) if c in by_code and CODE_RE.match(c)]
-        if not found or len(found) > 15:
+        if len(found) > 15:
+            found = []
+        found = list(dict.fromkeys(found + viidatud))
+        if not found:
             continue
         ri = len(rules)
         rules.append({
@@ -1748,6 +1800,14 @@ def build(args):
             "url": sources[src_key]["url"] + "#" + lo["id"],
         })
         for c in found:
+            by_code[c].setdefault("r", []).append(ri)
+    # Loetelu tabeli tingimuste veerg (alates 03.01.2027). „kd“ on koodid, mille kohta tingimus käib; koodile, mida
+    # tekst ainult nimetab (nt „ei rakendata koos koodiga …“), lisatakse sama reegel ja rakendus näitab, kelle tingimus see on.
+    for (nr, lnr, anchor, txt), own in table_rules.items():
+        ri = len(rules)
+        rules.append({"src": "ttl", "par": f"{nr} {lnr}".strip(), "s": txt, "url": ttl["url"] + "#" + anchor, "kd": own})
+        named = [c for c in dict.fromkeys(re.findall(r"\b[0-9A-Z]{3,8}\b", txt)) if c in by_code and CODE_RE.match(c) and c not in own]
+        for c in own + (named if len(named) <= 15 else []):
             by_code[c].setdefault("r", []).append(ri)
 
     # 5. Toru
@@ -1936,6 +1996,10 @@ def build(args):
     items.extend(teema_items)
     uus, uus_warn, uus_kaardid = build_uus(uus_cfg, teemad_cfg["allikad"], sources, par_text, dyn, lisad, text_at)
     teema_warn += uus_warn
+    for g in (uus or {}).get("ryhmad") or []:
+        for r in g["r"]:
+            if r.get("kd"):  # kood, mis lisandub alles tulevase redaktsiooniga, saab nupuks siis, kui ta on loetelus
+                r["kd"] = [c for c in r["kd"] if c in by_code]
     puudu = uus_kaardid - {t["k"] for t in teemad_cfg["teemad"]}
     if puudu:
         teema_warn.append(f"Uus {uus_cfg['aasta']}: tundmatu teemakaart {', '.join(sorted(puudu))}")

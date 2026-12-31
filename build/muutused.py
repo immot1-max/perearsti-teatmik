@@ -6,7 +6,7 @@ vaates „Mis muutus“. Redaktsiooni ID on muutumatu, seega korra arvutatud kir
 järgmisel ehitusel eelmisest andmefailist üle (kui VERSION pole muutunud).
 
 Võrreldakse:
-- tervishoiuteenuste loetelu: koodid (uued, kadunud, hinna- ja nimemuutused) ning sätete tekst ilma tabeliteta;
+- tervishoiuteenuste loetelu: koodid (uued, kadunud, hinna- ja nimemuutused), sätete tekst ja koodide tingimused;
 - metoodika: fondide koodid (lisandunud, välja jäänud) ning sätete tekst;
 - abivahendite ja meditsiiniseadmete loetelu: lisa read;
 - muud aktid: jälgitavate paragrahvide tekst;
@@ -19,8 +19,9 @@ import re
 VERSION = 3  # 28.12.2026: pikast sättest jäetakse välja muutumata osa, mitte teksti lõpp
 # Allika põhine versioon: kui mõne akti võrdlusloogika või jälgitavate sätete loetelu muutub, arvutatakse ainult selle kirjed uuesti.
 # ttks, tis ja dokkord: 29.10.2026 lisandusid jälgitavad sätted (dokumenteerimise ja elulõpu tahteavalduse kaart).
+# ttl: 31.12.2026 mitme koodi ühised lahtrid, tingimuste veerg ja tagasiulatuv rakendamine.
 # meditsiiniseadmed: 28.12.2026 loetakse ka 8-kohalised tootekoodid ja tooteid võrreldakse rühma kaupa.
-SRC_VERSION = {"metoodika": 4, "ttks": 5, "tis": 5, "dokkord": 4, "meditsiiniseadmed": 4}
+SRC_VERSION = {"metoodika": 4, "ttks": 5, "tis": 5, "dokkord": 4, "meditsiiniseadmed": 4, "ttl": 4}
 
 
 def version(src):
@@ -181,6 +182,35 @@ def ttl_codes(B, pars):
     return out
 
 
+def ttl_tingimused(B, pars):
+    """{paragrahv: {"(lõige) koodid": tingimuste lahtri tekst}}; enne 03.01.2027 oli tingimuste veerg ainult mõnel tabelil."""
+    out = {}
+    for par in pars:
+        for lo in par["loiked"]:
+            cells = {}
+            for b in lo["blocks"]:
+                for e in B.table_entries(b["rows"]) if b["t"] == "tbl" else []:
+                    if e["cond"]:
+                        cells.setdefault(e["cond"], []).extend(e["codes"])
+            for txt, codes in cells.items():
+                for c in codes:
+                    out.setdefault(par["nr"], {})[f'{lo["nr"]} {c}'.strip()] = norm(txt)
+    return out
+
+
+KUUD = ["jaanuarist", "veebruarist", "märtsist", "aprillist", "maist", "juunist", "juulist", "augustist", "septembrist", "oktoobrist", "novembrist", "detsembrist"]
+
+
+def tagasiulatuv(texts):
+    """Kuupäev, millest alates määrust tervikuna tagasiulatuvalt rakendatakse, või None."""
+    for p in texts.values():
+        for t in p["lo"].values():
+            m = re.search(r"^Määrust rakendatakse tagasiulatuvalt alates (\d{1,2})\. (\w+) (\d{4})", t)
+            if m and m.group(2) in KUUD:
+                return f"{m.group(3)}-{KUUD.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
+    return None
+
+
 def met_funds(B, pars):
     """Fondid rolli järgi: suurema protsendiga fond on uuringufond, väiksemaga teraapiafond,
     raviarvega lisaks tasutav on tegevusfond. Tagastab ({roll: {kood: nimi}}, {roll: protsent}).
@@ -281,7 +311,22 @@ def diff_pair(B, key, cfg, a, b, xa, xb):
         }
         if any(kood.values()):
             e["kood"] = kood
-        e["pars"] = diff_pars(par_texts(pa), par_texts(pb), url_b, url_a)
+        ta, tb = par_texts(pa), par_texts(pb)
+        tagasi = tagasiulatuv(tb)
+        if tagasi and tagasi < b["alates"]:
+            e["tagasi"] = tagasi
+        ca, cb = ttl_tingimused(B, pa), ttl_tingimused(B, pb)
+        na, nb = (sum(len(x) for x in c.values()) for c in (ca, cb))
+        if min(na, nb) * 4 < max(na, nb):
+            # Tingimused kolisid lõigetest tabelisse koodi juurde: lõigete numbripõhine võrdlus näitaks kolinud teksti kehtetuna.
+            e["ymber"] = True
+            e["pars"] = []
+        else:
+            for texts, cond in ((ta, ca), (tb, cb)):
+                for nr, cells in cond.items():
+                    if nr in texts:
+                        texts[nr]["lo"].update(cells)
+            e["pars"] = diff_pars(ta, tb, url_b, url_a)
     elif key == "metoodika":
         (fa, pcta), (fb, pctb) = met_funds(B, pa), met_funds(B, pb)
         fond = []

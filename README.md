@@ -71,6 +71,7 @@ Teenuse otsingureal kuvatakse lähim avaldatud muudatus, avatud kaardil kõik te
 Vaade „Mis muutus (seadused ja määrused)“ (avalehel ja kategooriana) võrdleb iga jälgitava seaduse ja määruse viimase 12 kuu jooksul jõustunud ja Riigi Teatajas juba avaldatud tulevasi redaktsioone eelmisega (`build/muutused.py`):
 
 - tervishoiuteenuste loetelu: uued ja kadunud koodid, hinna- ja nimetuse muutused (linnuke „Ainult perearstiabi“ kehtib ka siin);
+- tervishoiuteenuste loetelu: tabeli tingimuste veerg (alates 03.01.2027) on koodi kirjes reeglina; määruse tagasiulatuv rakendamine on kirjes märgitud;
 - metoodika: fondidesse lisandunud ja neist välja jäänud koodid ning muutunud sätted (§ 8 koos tabelitega);
 - abivahendite ja meditsiiniseadmete loetelu: muudetud, uued ja kadunud read;
 - teised aktid: jälgitavate paragrahvide muutunud lõiked, varasem ja uus sõnastus koos esile tõstetud muutustega;

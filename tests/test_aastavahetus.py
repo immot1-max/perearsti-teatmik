@@ -280,3 +280,26 @@ def test_uus2027_config_is_consistent():
             assert r["p"] and r["s"] and r["allikas"]
             assert all(a in teemad["allikad"] for a in r["allikas"] if isinstance(a, str)), r["p"]
             assert r.get("kaart") is None or r["kaart"] in kaardid, r["p"]
+
+
+HDR = "<tr><td>Kood</td><td>Tervishoiuteenuse nimetus</td><td>Piirhind eurodes</td><td>Kirjeldus ja rakendamise tingimused</td></tr>"
+YHINE = ("<table>" + HDR + "<tr><td>7128</td><td>Õlavars</td><td>46,57</td><td rowspan=\"3\"><p>1. Sisaldab lahast.</p><p>2. Mitte koos koodiga 7136.</p><p>3.</p></td></tr>"
+         "<tr><td>7129</td><td>Säär</td><td>52,38</td></tr><tr><td>7130</td><td>Muu</td><td>31,00</td></tr>"
+         "<tr><td colspan=\"4\">Alapealkiri</td></tr><tr><td>7131</td><td>Väike luu</td><td>35,04</td><td></td></tr></table>")
+
+
+def test_shared_condition_cell_keeps_all_codes():
+    """Loetelu 2027: ühine tingimuste lahter (rowspan). Varem jäid teine ja kolmas kood lugemata."""
+    out = B.table_entries(B.parse_html_table(YHINE))
+    assert [e["codes"][0] for e in out] == ["7128", "7129", "7130", "7131"]
+    assert [list(e["prices"].values())[0] for e in out] == [46.57, 52.38, 31.0, 35.04]
+    assert {e["cond"] for e in out[:3]} == {"1. Sisaldab lahast.\n2. Mitte koos koodiga 7136."}  # tühi loendipunkt jäeti välja
+    assert out[3]["cond"] == "" and out[3]["sub"] == "Alapealkiri"
+
+
+def test_indirect_reference_finds_codes():
+    lo = {("§ 8", "3"): ["3119", "3120"], ("§ 8", "4"): ["3122"], ("§ 78", "1"): [str(52400 + i) for i in range(50)]}
+    assert B.viidatud_koodid("Lõikes 3 nimetatud tervishoiuteenuseid ei rakendata", "§ 8", lo) == ["3119", "3120"]
+    assert B.viidatud_koodid("Tervisekassa võtab käesolevas paragrahvis nimetatud teenuste eest", "§ 8", lo) == ["3119", "3120", "3122"]
+    assert B.viidatud_koodid("Lõikes 1 nimetatud ühe teenuse piirhind", "§ 78", lo) == []  # liiga suur tabel
+    assert B.viidatud_koodid("Koodi 3119 rakendatakse", "§ 8", lo) == []

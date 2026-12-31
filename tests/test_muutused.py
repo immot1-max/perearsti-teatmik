@@ -95,3 +95,9 @@ def test_no_network_no_cache(tmp_path, monkeypatch):
     assert A.loetelud(prev) == prev
     out = A.kontroll(None, str(tmp_path), prev, [("2027-01-01", "1", READ), ("2027-07-01", "2", READ)], KOODID)
     assert "ei vastanud" in out[0]["tegemata"] and "ei ole selle alguskuupäevaga" in out[1]["tegemata"]
+
+
+def test_retroactive_date():
+    t = {"§ 83": {"lo": {"(1)": "Määrust rakendatakse tagasiulatuvalt alates 1. jaanuarist 2027. a."}}}
+    assert M.tagasiulatuv(t) == "2027-01-01"
+    assert M.tagasiulatuv({"§ 1": {"lo": {"(1)": "Makstakse tagasiulatuvalt kvartali eest."}}}) is None
