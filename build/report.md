@@ -45,9 +45,6 @@
 - SYNLABi hinnakiri: 946 analüüsi, SYNLAB Eesti OÜ analüüside hinnakiri ja koondtabel tervishoiuteenuse pakkujale (al 01.04.2026) - SYNLAB Eesti
 - Toru: toru_2026jul.xlsx (viimane muudatus 01.07.2026), hinnaerinevusi loeteluga: 3
 
-## Mis muutus: uued kirjed
-- TTL jõustub 03.01.2027: 30 uut koodi, 142 kadunud koodi, 1605 hinnamuutust, 40 sätet
-
 ## Teenused: 0 hinnamuutust, 0 uut, 0 eemaldatud, 0 fondimuutust
 ## Abivahendid: 0 muudetud, 0 uut, 0 eemaldatud
 
@@ -59,8 +56,9 @@
 
 ## Igapäevatöö teemakaardid
 - NB: Standardkulu lisa: 1 rida ei õnnestunud lugeda (koodid 52625).
-- Allikas muutus: Sotsiaalkindlustusamet: klienditeenindused (aadressid ja lahtiolekuajad) (uuendatud 2026-12-30); vaata teemakaart üle (build/teemad.json)
-- Allikas muutus: Tervisekassa: soodusravimid (kehtiv ravimite loetelu, piirhinnad, kokkuvõtlik tabel) (uuendatud 2026-12-30); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: ravimite erandkorras kompenseerimine (uuendatud 2026-12-31); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: ravimite hüvitamine (patsiendile) (uuendatud 2025-01-02); vaata teemakaart üle (build/teemad.json)
+- Allikas muutus: Tervisekassa: täiendav ravimi- ja meditsiiniseadmehüvitis (uuendatud PDF sisu); vaata teemakaart üle (build/teemad.json)
 - Allikas pole juba mitu kontrolli kättesaadav: ravimiinfo.ee: ravimiotsing (eraleht, mitte ametlik allikas) (<urlopen error _ssl.c:994: The handshake operation timed out>)
 - Allikas pole juba mitu kontrolli kättesaadav: Apotheka: Migreventioni digitaalne peavalupäevik (HTTP Error 403: Forbidden)
 - Allikas pole juba mitu kontrolli kättesaadav: Ida-Viru Keskhaigla: perearstile (<urlopen error timed out>)
